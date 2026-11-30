@@ -7,7 +7,6 @@ const CONFIG = require('../../utils/config');
 const bank = require('../../utils/question-bank');
 const grader = require('../../utils/grader');
 const store = require('../../utils/store');
-const cloud = require('../../utils/cloud');
 const practice = require('../../utils/practice-session');
 
 const backup = require('../../utils/backup');
@@ -193,14 +192,6 @@ Page({
             canAnother: store.canStartAnotherGroup(),
             offerNickname: !store.getProfile().nickname.trim(),
         });
-        // 一组结束才批量上报一次（不每题写云），且只传本周聚合花数一个数字
-        this.reportWeek();
-    },
-
-    /* 静默上报：未授权 / 云端未开通都不打扰孩子，练习闭环完全本地可用 */
-    reportWeek() {
-        if (!store.getConsent().granted) return;
-        cloud.rank('report', { flowers: store.getWeekFlowers() });
     },
 
     async anotherGroup() {

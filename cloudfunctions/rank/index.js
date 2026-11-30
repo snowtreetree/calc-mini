@@ -51,9 +51,13 @@ exports.main = async function (event) {
     const docId = openid + '_' + weekKey;
 
     if (action === 'report') {
+        if (event.weekKey !== undefined && event.weekKey !== weekKey) return { ok: false, code: 'WEEK_CHANGED' };
         return db.runTransaction(async tx => {
             const profile = (await tx.collection(COLL_PROFILE).doc(openid).get()).data;
             if (!profile || profile.consent !== true) return { ok: false, code: 'NOT_CONSENTED' };
+            if (event.consentVersion !== undefined && event.consentVersion !== (profile.consentVersion || 0)) {
+                return { ok: false, code: 'CONSENT_CHANGED', granted: true, consentVersion: profile.consentVersion || 0 };
+            }
             const ref = tx.collection(COLL_RANK).doc(docId);
             const old = (await ref.get()).data;
             const flowers = Math.max(safeFlowers(old && old.flowers), safeFlowers(event.flowers));

@@ -103,3 +103,55 @@ test('每张打印纸保持所选题型，含 12 个互异且答案正确的算�
         }
     }
 });
+
+test('新版普通组及四类专项的 5、10、15 题均无重复且可重建', () => {
+    const scopes = [
+        { level: 'addsub' }, { level: 'muldiv' }, { level: 'mixed' },
+        { level: 'addsub', topic: 'addsub' }, { level: 'muldiv', topic: 'muldiv' },
+        { level: 'mixed', topic: 'order' }, { level: 'mixed', topic: 'bracket' },
+    ];
+    for (const scope of scopes) {
+        for (const difficulty of difficulties) {
+            for (const size of [5, 10, 15]) {
+                const group = bank.makeGroup(scope.level, size, difficulty, scope.topic);
+                assert.match(group.id, /^group-v3-/);
+                assert.equal(group.questions.length, size);
+                assert.equal(new Set(group.questions.map(q => q.expr)).size, size);
+                const row = { ...scope, id: group.id, difficulty, size, length: size };
+                assert.deepEqual(bank.restoreGroup(row), group);
+            }
+        }
+    }
+});
+
+test('乘除专项连续四次抽中旧题后，在同一难度补足第 15 个不同算式', () => {
+    const row = { id: 'group-v3-fallback-4', level: 'muldiv', topic: 'muldiv', difficulty: 'easy', size: 15 };
+    const group = bank.restoreGroup(row);
+    const expected = [
+        '25 ÷ 5 =', '10 ÷ 5 =', '4 ÷ 2 =', '15 ÷ 3 =', '4 × 3 =',
+        '2 × 4 =', '12 ÷ 3 =', '6 ÷ 3 =', '8 ÷ 4 =', '20 ÷ 5 =',
+        '10 ÷ 2 =', '3 × 5 =', '2 × 3 =', '6 ÷ 2 =', '2 × 2 =',
+    ];
+    assert.deepEqual(group.questions.map(q => q.expr), expected);
+    assert.equal(new Set(expected).size, 15);
+    assert.deepEqual(bank.restoreGroup({ ...row, done: 14 }), group);
+});
+
+test('v2 固定存档保留重复原题与选项顺序，更早存档沿用原恢复结果', () => {
+    const numeric = bank.restoreGroup({ id: 'group-v2-dedup-regression', level: 'muldiv', topic: 'muldiv', difficulty: 'easy', size: 15 });
+    assert.deepEqual(numeric.questions.map(q => q.expr), [
+        '4 ÷ 2 =', '6 ÷ 3 =', '4 × 3 =', '12 ÷ 4 =', '20 ÷ 5 =',
+        '8 ÷ 2 =', '2 × 3 =', '4 × 4 =', '9 ÷ 3 =', '4 × 4 =',
+        '5 × 4 =', '5 × 2 =', '4 × 5 =', '4 × 3 =', '5 × 3 =',
+    ]);
+
+    const steps = bank.restoreGroup({ id: 'group-v2-step-options', level: 'mixed', difficulty: 'hard', size: 5 });
+    assert.deepEqual(steps.questions.map(q => [q.expr, q.options.map(o => o.key).join(',')]), [
+        ['(27 + 23) × 4', 'k0,k2,k1'], ['(40 + 15) × 3', 'k2,k1,k0'],
+        ['60 − 7 × 4', 'k2,k1,k0'], ['63 + 8 × 8', 'k1,k0,k2'], ['54 + 45 ÷ 9', 'k0,k1,k2'],
+    ]);
+    const old = bank.restoreGroup({ id: 'group-old-format', level: 'addsub', difficulty: 'medium', size: 5, length: 7 });
+    assert.deepEqual(old.questions.map(q => q.expr), [
+        '45 + 25 =', '15 + 80 =', '64 + 15 =', '34 + 41 =', '61 + 7 =', '13 + 6 =', '50 + 20 =',
+    ]);
+});

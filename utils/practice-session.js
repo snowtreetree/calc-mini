@@ -12,6 +12,7 @@ function start(group, saved) {
         started: saved ? saved.started : Date.now(),
         pendingDiagnosis: null,
         variantAt: -1,
+        usedExpressions: new Set(group.questions.map(question => question.expr)),
         needRender: false,
     };
 }
@@ -20,6 +21,13 @@ function submit(session, result) {
     const question = session.group.questions[session.index];
     store.recordAttempt(session.date, question, result, session.group.id, session.index);
     if (!result.ok) {
+        const offered = result.variants && result.variants[0];
+        if (session.variantAt === session.index) {
+            result = Object.assign({}, result, { variants: [] });
+        } else if (!offered || session.usedExpressions.has(offered.expr)) {
+            const related = question.mode === 'step' ? bank.makeVariants : bank.makeNumberVariants;
+            result = Object.assign({}, result, { variants: related(question, 1, session.usedExpressions) });
+        }
         session.pendingDiagnosis = { question, result };
         backup.checkpoint(session, 'active');
         return 0;
@@ -33,6 +41,7 @@ function retry(session, useVariant) {
     const variants = session.pendingDiagnosis.result.variants || [];
     if (useVariant && variants.length && session.variantAt !== session.index) {
         session.group.questions[session.index] = variants[0];
+        session.usedExpressions.add(variants[0].expr);
         session.variantAt = session.index;
     }
     session.pendingDiagnosis = null;

@@ -50,6 +50,16 @@ function newer(incoming, old) {
     return incoming.length > old.length;
 }
 
+function confirms(saved, submitted) {
+    if (!saved || saved.id !== submitted.id || saved.date !== submitted.date) return false;
+    if (!['done', 'length', 'flowers', 'groups'].every(key => Number.isSafeInteger(saved[key]) && saved[key] >= 0) ||
+        !['active', 'ended', 'finished'].includes(saved.status)) return false;
+    if (saved.id.startsWith('group-') && (saved.done > saved.length || saved.flowers !== saved.done ||
+        saved.groups !== (saved.status === 'finished' ? 1 : 0) ||
+        (saved.status === 'finished' && saved.done !== saved.length))) return false;
+    return !newer(submitted, saved);
+}
+
 function apply(s, date, incoming) {
     const rows = s.backup.rows[date] || {};
     Object.keys(incoming).forEach(id => {
@@ -82,6 +92,7 @@ function checkpoint(session, status) {
     const before = s.flowerTotal;
     apply(s, row.date, { [row.id]: row });
     s.backup.pending[key] = row;
+    if (status === 'finished') rankConsent.markReport(s, row.date);
     store.write(s);
     if (!s.backup.dismissed) notify('正在保存练习记录');
     sync();
@@ -169,10 +180,12 @@ async function uploadPendingProfile() {
     const current = store.getProfile();
     if (!result.ok || clearing || current.nickname !== profile.nickname || current.avatar !== profile.avatar) return;
     store.markCloudSynced(true, fileId);
-    if (store.getConsent().granted) cloud.rank('report', { flowers: store.getWeekFlowers() });
+    const latest = state();
+    if (rankConsent.markReport(latest)) store.write(latest);
 }
 
 async function reconcile() {
+    store.retryPracticeWrite();
     await rankConsent.sync();
     let s = state();
     const needsAccount = !s.backup.dismissed && Object.keys(s.backup.pending).length > 0;
@@ -209,6 +222,7 @@ async function reconcile() {
     await uploadPendingProfile();
     s = state();
     if (s.backup.dismissed || !s.backup.epoch) {
+        await rankConsent.reportWeek();
         notify(s.backup.dismissed ? '练习记录仅保存在这台设备' : '练习进度会自动保存');
         return;
     }
@@ -220,14 +234,22 @@ async function reconcile() {
         if (clearing) return;
         const latest = state();
         if (latest.backup.epoch !== s.backup.epoch) return;
+        const saved = result.rows && result.rows[row.id];
+        if (result.date !== row.date || !confirms(saved, row)) throw new Error('账号未确认本次进度');
         apply(latest, result.date, result.rows);
         const pending = latest.backup.pending[key];
-        if (pending && pending.done === row.done && pending.status === row.status && pending.length === row.length) {
+        if (pending && confirms(saved, pending)) {
+            // 老版本只有待上传的完成组，借本次确认补建周榜待办。
+            if (pending.status === 'finished' && pending.groups > 0) rankConsent.markReport(latest, pending.date);
             delete latest.backup.pending[key];
         }
         store.write(latest);
     }
-    notify(Object.keys(state().backup.pending).length ? '正在保存练习记录' : '练习记录已存到微信账号');
+    await rankConsent.reportWeek();
+    const current = state().backup;
+    if (Object.keys(current.pending).length) notify('正在保存练习记录');
+    else if (Object.values(current.rows).some(rows => Object.keys(rows).length)) notify('练习记录已存到微信账号');
+    else notify('练习进度会自动保存');
 }
 
 function sync(reload) {
@@ -265,8 +287,9 @@ async function clear(all) {
     try {
         await running;
         await call(all ? 'clearAll' : 'clear', {});
-        if (all) store.clearAll();
-        else { store.clearProfile(); store.setConsent(false, 0); }
+        if (all) return store.clearAll();
+        store.clearProfile();
+        store.setConsent(false, 0);
         restore = true;
         return true;
     } catch (err) {
@@ -279,7 +302,12 @@ async function clear(all) {
 
 module.exports = {
     sync, enable, clear, checkpoint, unfinished, prepareToday,
-    status: () => stateLabel,
+    status: () => {
+        if (!store.hasUnsavedPractice()) return stateLabel;
+        return stateLabel === '练习记录已存到微信账号'
+            ? '进度已存到账号，本机记录待重试'
+            : '进度暂存在本次练习中，请在退出前点此重试';
+    },
     enabled: () => !state().backup.dismissed,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 };

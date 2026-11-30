@@ -10,6 +10,7 @@ const CONFIG = require('./config');
 const week = require('./week');
 
 const KEY = 'qqks_local_v1';
+let pendingPractice;
 
 function dateKey(date) {
     const y = date.getFullYear();
@@ -43,6 +44,8 @@ function emptyState() {
 }
 
 function read() {
+    // 页面和同步任务分别修改自己的快照；失败的非练习写入不能污染待补写的数据。
+    if (pendingPractice) return JSON.parse(JSON.stringify(pendingPractice));
     try {
         const raw = wx.getStorageSync(KEY);
         if (raw && typeof raw === 'object' && raw.days) return raw;
@@ -52,13 +55,19 @@ function read() {
     return emptyState();
 }
 
-function write(state) {
+function write(state, keepPractice = true) {
     try {
         wx.setStorageSync(KEY, state);
+        pendingPractice = null;
+        return true;
     } catch (err) {
-        // 忽略写入失败，练习仍可继续
+        if (keepPractice) pendingPractice = state;
+        return false;
     }
-    return state;
+}
+
+function retryPracticeWrite() {
+    return !pendingPractice || write(pendingPractice);
 }
 
 function slot(state, key) {
@@ -75,8 +84,11 @@ function slot(state, key) {
 
 function ensureToday() {
     const state = read();
-    slot(state, today());
-    write(state);
+    const date = today();
+    if (!state.days[date]) {
+        slot(state, date);
+        write(state);
+    }
     return state;
 }
 
@@ -165,7 +177,7 @@ function getConsent() {
 function setConsent(granted, version = getConsent().version, pending = '') {
     const state = read();
     state.consent = { granted: !!granted, version, pending, updatedAt: today() };
-    write(state);
+    write(state, false);
     return state.consent;
 }
 
@@ -200,7 +212,7 @@ function saveProfile(info) {
             ? !!info.guardianConsent : previous.guardianConsent,
         updatedAt: today(),
     };
-    write(state);
+    write(state, false);
     return state.profile;
 }
 
@@ -215,7 +227,7 @@ function markCloudSynced(flag, fileId) {
         guardianConsent: previous.guardianConsent,
         updatedAt: previous.updatedAt,
     };
-    write(state);
+    write(state, false);
     return state.profile;
 }
 
@@ -225,18 +237,15 @@ function clearProfile() {
         nickname: '', avatar: '', avatarFileId: '',
         cloudSynced: false, guardianConsent: false, updatedAt: '',
     };
-    write(state);
+    write(state, false);
     return state.profile;
 }
 
 /* 清空本机全部记录：练习进度、小红花、授权标记、头像昵称 */
 function clearAll() {
-    try {
-        wx.removeStorageSync(KEY);
-    } catch (err) {
-        // 忽略
-    }
-    return ensureToday();
+    const empty = emptyState();
+    slot(empty, today());
+    return write(empty);
 }
 
 module.exports = {
@@ -246,7 +255,8 @@ module.exports = {
     getFlowerTotal: getFlowerTotal,
     getWeekFlowers: getWeekFlowers,
     canStartAnotherGroup: canStartAnotherGroup,
-    read, write, slot,
+    read, write, slot, retryPracticeWrite,
+    hasUnsavedPractice: () => !!pendingPractice,
     recordAttempt,
     weeklySummary: weeklySummary,
     getConsent: getConsent,

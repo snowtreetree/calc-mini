@@ -37,8 +37,8 @@
         </view>
     </view>
 
-    <view class="btn-primary pt-export" bindtap="onExport">导出 2 张图片（题纸 + 答案）</view>
-    <text class="footnote">生成两张 A4 图片存到相册，由家长自行打印 · 黑白 · 100% 缩放</text>
+    <button class="btn-primary pt-export" bindtap="onExport" disabled="{{exporting}}">{{exporting ? '正在处理…' : exportLabel}}</button>
+    <text class="footnote">{{exportNote || '生成两张 A4 图片存到相册，由家长自行打印 · 黑白 · 100% 缩放'}}</text>
 
     <!-- 离屏 Canvas：不能 display:none，否则取不到绘制节点；两张图串行复用这一个节点 -->
     <canvas type="2d" id="paperCanvas" class="pt-canvas"></canvas>

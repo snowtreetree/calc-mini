@@ -9,6 +9,7 @@
 const store = require('../../utils/store');
 const cloud = require('../../utils/cloud');
 const nav = require('../../utils/nav');
+const backup = require('../../utils/backup');
 
 function degradeText() {
     return '这周的榜单还在准备中，过一会儿再来看看吧～ 练习、打印、攒小红花都照常能用。';
@@ -34,6 +35,28 @@ Page({
     },
 
     onShow() {
+        if (!this.unsubscribe) this.unsubscribe = backup.subscribe(() => {
+            if (this.data.reportPending && !store.read().rankReport) this.refresh(false);
+        });
+        return this.refresh(true);
+    },
+
+    onHide() {
+        if (this.unsubscribe) this.unsubscribe();
+        this.unsubscribe = null;
+        this.requestId = (this.requestId || 0) + 1;
+    },
+
+    onUnload() { this.onHide(); },
+
+    async refresh(syncPending) {
+        const request = (this.requestId || 0) + 1;
+        this.requestId = request;
+        if (syncPending && store.read().rankReport) {
+            this.setData({ loading: true });
+            await backup.sync();
+            if (this.requestId !== request) return;
+        }
         const profile = store.getProfile();
         const weekFlowers = store.getWeekFlowers();
         this.setData({
@@ -45,6 +68,7 @@ Page({
             cloudOk: false,
             cloudMessage: '',
             list: [],
+            reportPending: !!store.read().rankReport && store.getConsent().granted,
             myRankText: weekFlowers
                 ? '这周攒了 ' + weekFlowers + ' 朵，慢慢来就好'
                 : '这周还没开始攒花',
@@ -58,43 +82,31 @@ Page({
             return;
         }
 
-        cloud.rank('list', {}).then((res) => {
-            if (!res || !res.ok) {
-                this.setData({
-                    loading: false,
-                    cloudOk: false,
-                    cloudMessage: degradeText(),
-                });
-                return;
-            }
-            const rows = res.list || [];
-            const ids = rows.map(function (row) { return row.avatarFileId; });
-            cloud.tempUrls(ids).then((map) => {
-                const list = rows.map(function (row) {
-                    return {
-                        rank: row.rank,
-                        name: (row.isMe ? '我 · ' : '') + row.nickname,
-                        avatarUrl: map[row.avatarFileId] || '',
-                        flowersText: row.flowers + ' 朵',
-                        isMe: row.isMe,
-                    };
-                });
-                const rank = res.myRank || 0;
-                this.setData({
-                    loading: false,
-                    cloudOk: true,
-                    list: list,
-                    myRankText: rank
-                        ? '这周攒了 ' + weekFlowers + ' 朵，目前第 ' + rank + ' 名'
-                        : '这周攒了 ' + weekFlowers + ' 朵，慢慢来就好',
-                });
-            });
+        const res = await cloud.rank('list', {});
+        if (this.requestId !== request) return;
+        if (!res || !res.ok) {
+            this.setData({ loading: false, cloudOk: false, cloudMessage: degradeText() });
+            return;
+        }
+        const rows = res.list || [];
+        const map = await cloud.tempUrls(rows.map(row => row.avatarFileId));
+        if (this.requestId !== request) return;
+        const list = rows.map(row => ({
+            rank: row.rank,
+            name: (row.isMe ? '我 · ' : '') + row.nickname,
+            avatarUrl: map[row.avatarFileId] || '',
+            flowersText: row.flowers + ' 朵',
+            isMe: row.isMe,
+        }));
+        this.setData({
+            loading: false, cloudOk: true, list,
+            myRankText: res.myRank
+                ? '这周攒了 ' + weekFlowers + ' 朵，目前第 ' + res.myRank + ' 名'
+                : '这周攒了 ' + weekFlowers + ' 朵，慢慢来就好',
         });
     },
 
-    retry() {
-        this.onShow();
-    },
+    retry() { return this.refresh(true); },
 
     goBack() {
         nav.backOrHome();

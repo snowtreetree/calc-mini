@@ -238,19 +238,22 @@ function makeStepQuestion(structureKey, difficulty) {
 }
 
 /* 同结构变式：数字换、结构和难度都不换。 */
-function makeVariants(question, count) {
+function relatedQuestions(question, count, excluded, key, makeQuestion) {
     const out = [];
-    const used = {};
-    used[question.expr] = true;
-    let guard = 0;
-    while (out.length < count && guard < 30) {
-        guard += 1;
-        const next = assemble(question.structureKey, question.difficulty);
-        if (used[next.expr]) continue;
-        used[next.expr] = true;
+    const used = new Set(excluded);
+    used.add(question.expr);
+    for (let i = 0; i < count; i += 1) {
+        const next = nextUniqueQuestion([key], Math.random, makeQuestion, used);
+        if (!next) break;
+        used.add(next.expr);
         out.push(next);
     }
     return out;
+}
+
+function makeVariants(question, count, excluded) {
+    return relatedQuestions(question, count, excluded, question.structureKey,
+        (key, draw) => assemble(key, question.difficulty, draw));
 }
 
 /* ------------------------------------------------------------------
@@ -330,19 +333,9 @@ function makeNumberQuestion(level, difficulty, forcedType, random, id) {
     };
 }
 
-function makeNumberVariants(question, count) {
-    const out = [];
-    const used = {};
-    used[question.expr] = true;
-    let guard = 0;
-    while (out.length < count && guard < 30) {
-        guard += 1;
-        const next = makeNumberQuestion(question.level, question.difficulty, question.type);
-        if (used[next.expr]) continue;
-        used[next.expr] = true;
-        out.push(next);
-    }
-    return out;
+function makeNumberVariants(question, count, excluded) {
+    return relatedQuestions(question, count, excluded, question.type,
+        (key, draw) => makeNumberQuestion(question.level, question.difficulty, key, draw));
 }
 
 function levelMode(level) {
@@ -352,7 +345,7 @@ function levelMode(level) {
     return 'step';
 }
 
-// v2 存档只保存组 id、题型、难度和位置，由组 id 推导局部随机序列。
+// 存档只保存组 id、题型、难度和位置，由组 id 推导局部随机序列。
 function seededRandom(id) {
     let seed = 2166136261;
     for (let i = 0; i < id.length; i += 1) {
@@ -364,6 +357,30 @@ function seededRandom(id) {
     };
 }
 
+function nextUniqueQuestion(pool, random, makeQuestion, used) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+        const candidate = makeQuestion(pick(pool, random), random);
+        if (!used.has(candidate.expr)) return candidate;
+    }
+
+    // 各题池首个题型的前两个取数至少各有 4 种组合。均匀枚举 4×4 个样本，
+    // 即使前 14 道占用了其中一部分，也能在原难度和题型范围内补足第 15 道。
+    const positions = [0.125, 0.375, 0.625, 0.875];
+    // 同类题还可能指定乘数不能相同的结构，必要时继续换第三个操作数。
+    for (const third of [0.5, 0.125, 0.875]) {
+        for (const first of positions) {
+            for (const second of positions) {
+                const draws = [first, second, third];
+                let index = 0;
+                const draw = () => index < draws.length ? draws[index++] : 0.5;
+                const candidate = makeQuestion(pool[0], draw);
+                if (!used.has(candidate.expr)) return candidate;
+            }
+        }
+    }
+    return null;
+}
+
 function buildGroup(id, level, size, difficulty, topicKey, length) {
     const random = seededRandom(id);
     const diff = normalizeDifficulty(difficulty);
@@ -371,13 +388,18 @@ function buildGroup(id, level, size, difficulty, topicKey, length) {
     if (topic) level = topic.level;
     const mode = levelMode(level);
     const pool = questionPool(level, topic && topic.key, diff);
+    // v2 和更早存档沿用原来的抽取次数，否则一次去重会移动所有后续题和选项。
+    const used = id.startsWith('group-v3-') ? new Set() : null;
     const questions = [];
     for (let i = 0; i < length; i += 1) {
-        const key = pick(pool, random);
         const questionId = id + '-' + i;
-        questions.push(mode === 'step'
-            ? assemble(key, diff, random, questionId)
-            : makeNumberQuestion(level, diff, key, random, questionId));
+        const makeQuestion = (key, draw) => mode === 'step'
+            ? assemble(key, diff, draw, questionId)
+            : makeNumberQuestion(level, diff, key, draw, questionId);
+        const next = used ? nextUniqueQuestion(pool, random, makeQuestion, used) : makeQuestion(pick(pool, random), random);
+        if (!next) throw new RangeError('无法生成指定数量的不同题目');
+        questions.push(next);
+        if (used) used.add(next.expr);
     }
     return {
         id: id,
@@ -391,7 +413,7 @@ function buildGroup(id, level, size, difficulty, topicKey, length) {
 }
 
 function makeGroup(level, size, difficulty, topic) {
-    const id = uid('group-v2') + '-' + Math.random().toString(36).slice(2, 10);
+    const id = uid('group-v3') + '-' + Math.random().toString(36).slice(2, 10);
     return buildGroup(id, level, size, difficulty, topic, size);
 }
 

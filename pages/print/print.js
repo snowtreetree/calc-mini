@@ -5,7 +5,7 @@
      第 1 张「题纸」：12 题、只有算式、不印答案，给孩子
      第 2 张「家长答案页」：同题号 + 结果，给家长单独收好
    题目与答案来自同一份 makePaperSheet，题号严格一一对应，绝不重新随机。
-   全黑白、不依赖颜色、端上出图存相册，零云依赖；无相册权限时降级为双图预览。
+   全黑白、不依赖颜色、端上出图存相册，零云依赖；保存失败时预览尚未自动存好的图片。
    从首页沿用当前关卡和难度，从报告沿用专项题型，直接打开时生成综合题纸。 */
 
 const CONFIG = require('../../utils/config');
@@ -30,6 +30,8 @@ Page({
         paperTip: '',
         showAnswers: false,
         exporting: false,
+        exportLabel: '导出 2 张图片（题纸 + 答案）',
+        exportNote: '',
     },
 
     onLoad(options = {}) {
@@ -58,88 +60,106 @@ Page({
         this.setData({ showAnswers: !this.data.showAnswers });
     },
 
-    onExport() {
+    async onExport() {
         if (this.data.exporting) return;
         this.setData({ exporting: true });
-        wx.showLoading({ title: '正在生成 2 张图片', mask: true });
-
-        const query = wx.createSelectorQuery();
-        query.select('#paperCanvas').fields({ node: true, size: true }).exec((res) => {
-            if (!res || !res[0] || !res[0].node) {
-                this.fail();
-                return;
+        wx.showLoading({ title: this._exportPaths ? '正在打开图片' : '正在生成图片', mask: true });
+        try {
+            if (!this._exportPaths) this._exportPaths = await this.renderImages();
+            if (!this._previewOnly) {
+                await this.saveRemaining();
+                if (this._savedCount === 2) {
+                    this._previewOnly = true;
+                    this.setData({ exportLabel: '查看已导出的图片', exportNote: '题纸和答案页都已存到相册。' });
+                    wx.hideLoading();
+                    wx.showToast({ title: '2 张图已存到相册', icon: 'none' });
+                    return;
+                }
             }
-            const canvas = res[0].node;
-            const ctx = canvas.getContext('2d');
-            let dpr = 2;
-            try {
-                dpr = wx.getSystemInfoSync().pixelRatio || 2;
-            } catch (err) {
-                dpr = 2;
-            }
-            const W = 794;
-            const H = 1123;
-            canvas.width = W * dpr;
-            canvas.height = H * dpr;
-            ctx.scale(dpr, dpr);
+            wx.hideLoading();
+            await this.previewRemaining();
+        } catch (err) {
+            wx.hideLoading();
+            wx.showToast({ title: '图片生成失败，请重试', icon: 'none' });
+        } finally {
+            this.setData({ exporting: false });
+        }
+    },
 
-            const shot = (kind) => new Promise((resolve, reject) => {
-                ctx.clearRect(0, 0, W, H);
-                this.draw(ctx, W, H, kind);
-                wx.canvasToTempFilePath({
-                    canvas: canvas,
-                    // 显式给输出尺寸，避免默认再乘一次 pixelRatio 把图片撑成 4 倍
-                    destWidth: W * dpr,
-                    destHeight: H * dpr,
-                    fileType: 'png',
-                    success: (result) => resolve(result.tempFilePath),
-                    fail: reject,
+    async renderImages() {
+        const canvas = await new Promise((resolve, reject) => {
+            wx.createSelectorQuery().select('#paperCanvas').fields({ node: true, size: true }).exec(res => {
+                const node = res && res[0] && res[0].node;
+                if (node) resolve(node);
+                else reject(new Error('canvas unavailable'));
+            });
+        });
+        const ctx = canvas.getContext('2d');
+        let dpr = 2;
+        try {
+            dpr = wx.getSystemInfoSync().pixelRatio || 2;
+        } catch (err) {
+            // 部分基础库不能读取像素比，默认使用两倍图。
+        }
+        const W = 794;
+        const H = 1123;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+        const shot = kind => new Promise((resolve, reject) => {
+            ctx.clearRect(0, 0, W, H);
+            this.draw(ctx, W, H, kind);
+            wx.canvasToTempFilePath({
+                canvas, destWidth: W * dpr, destHeight: H * dpr, fileType: 'png',
+                success: result => resolve(result.tempFilePath), fail: reject,
+            });
+        });
+        const paper = await shot('questions');
+        await new Promise(resolve => setTimeout(resolve, 80));
+        return [paper, await shot('answers')];
+    },
+
+    async saveRemaining() {
+        // 两张串行保存。第一张失败时直接预览，避免重复触发相册权限请求。
+        this._savedCount = this._savedCount || 0;
+        while (this._savedCount < this._exportPaths.length) {
+            const ok = await new Promise(resolve => {
+                wx.saveImageToPhotosAlbum({
+                    filePath: this._exportPaths[this._savedCount],
+                    success: () => resolve(true), fail: () => resolve(false),
                 });
             });
-
-            // 必须串行：同一个 canvas 并行导出会拿到同一帧
-            shot('questions')
-                .then((paperPath) => new Promise((resolve, reject) => {
-                    setTimeout(() => {
-                        shot('answers')
-                            .then((answerPath) => resolve([paperPath, answerPath]))
-                            .catch(reject);
-                    }, 80);
-                }))
-                .then((paths) => this.saveAll(paths))
-                .catch(() => this.fail());
-        });
+            if (!ok) break;
+            this._savedCount += 1;
+        }
     },
 
-    saveAll(paths) {
-        const saveOne = (filePath) => new Promise((resolve) => {
-            wx.saveImageToPhotosAlbum({
-                filePath: filePath,
-                success: () => resolve(true),
-                fail: () => resolve(false),
+    async previewRemaining() {
+        const onlyAnswer = this._savedCount === 1;
+        const paths = onlyAnswer ? this._exportPaths.slice(1) : this._exportPaths;
+        const images = onlyAnswer ? '答案页' : '两张图片';
+        const note = onlyAnswer ? '题纸已存到相册。答案页可在预览中长按保存。'
+            : (this._savedCount === 2 ? '题纸和答案页都已存到相册。' : '两张图片未自动存入相册，可在预览中逐张长按保存。');
+        this.setData({ exportNote: note });
+        if (onlyAnswer && !this._previewOnly) {
+            wx.showToast({ title: '题纸已保存，请长按保存答案页', icon: 'none' });
+        }
+        try {
+            await new Promise((resolve, reject) => wx.previewImage({
+                urls: paths, current: paths[0], success: resolve, fail: reject,
+            }));
+            // 无法得知用户是否已在系统预览中手动保存，再次点击只打开图片。
+            this._previewOnly = true;
+            this.setData({ exportLabel: '查看' + images });
+        } catch (err) {
+            this._exportPaths = null; // 失效的临时路径在下次操作时按同一份题纸重新绘制。
+            const saved = onlyAnswer ? '题纸已存到相册。' : (this._savedCount === 2 ? '两张图片已存到相册。' : '');
+            this.setData({
+                exportLabel: '重试' + (this._previewOnly ? '预览' : '保存') + images,
+                exportNote: saved + images + '预览未能打开，请重试。',
             });
-        });
-        saveOne(paths[0])
-            .then((firstOk) => {
-                if (!firstOk) return false; // 没授权就别再弹第二次
-                return saveOne(paths[1]);
-            })
-            .then((secondOk) => {
-                wx.hideLoading();
-                this.setData({ exporting: false });
-                if (secondOk) {
-                    wx.showToast({ title: '2 张图已存到相册', icon: 'none' });
-                } else {
-                    // 无相册权限：两张一起预览，家长可逐张长按保存
-                    wx.previewImage({ urls: paths, current: paths[0] });
-                }
-            });
-    },
-
-    fail() {
-        wx.hideLoading();
-        this.setData({ exporting: false });
-        wx.showToast({ title: '生成失败，请重试', icon: 'none' });
+            wx.showToast({ title: '预览未打开，请重试', icon: 'none' });
+        }
     },
 
     draw(ctx, W, H, kind) {

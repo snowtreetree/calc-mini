@@ -197,3 +197,57 @@ test('系统已确认断网时，开练直接使用本机进度', async t => {
     assert.equal(calls.mock.callCount(), 0);
     assert.equal(store.canStartAnotherGroup(), true);
 });
+
+test('诊断推荐的同类题避开整组和已经换走的算式，只替换当前题位', async t => {
+    memoryStorage();
+    t.mock.method(cloud, 'profile', async () => ({ ok: false, code: 'OFFLINE' }));
+    const { practice, backup } = freshModules();
+    for (const topic of ['bracket', 'muldiv']) {
+        const row = { id: 'group-v3-variant-' + topic, level: 'mixed', topic, difficulty: 'easy', size: 15 };
+        const session = practice.start(bank.restoreGroup(row));
+        const original = session.group.questions.slice();
+        const usedBefore = new Set(original.map(q => q.expr));
+        const first = original[0];
+        const other = original.find((q, i) => i > 0 && q.type === first.type);
+        const wrong = q => q.mode === 'step' ? grader.judgeStep(q, 'wrong') : grader.judgeNumber(q, -1);
+        const forceCollision = (q, duplicate) => ({ ...wrong(q), variants: [duplicate] });
+        practice.submit(session, forceCollision(first, other));
+        const candidate = session.pendingDiagnosis.result.variants[0];
+        assert.ok(candidate);
+        assert.equal(usedBefore.has(candidate.expr), false);
+        assert.equal(candidate.structureKey || candidate.type, first.structureKey || first.type);
+        practice.retry(session, true);
+        assert.equal(session.group.questions[0].expr, candidate.expr);
+        assert.deepEqual(session.group.questions.slice(1), original.slice(1));
+
+        practice.submit(session, { ok: true });
+        practice.submit(session, forceCollision(original[1], first));
+        const secondCandidate = session.pendingDiagnosis.result.variants[0];
+        assert.ok(secondCandidate);
+        assert.equal(usedBefore.has(secondCandidate.expr), false);
+        assert.notEqual(secondCandidate.expr, candidate.expr);
+    }
+    await backup.sync();
+});
+
+test('旧组已用完整个简单乘法范围时，诊断保留原题重试', async t => {
+    memoryStorage();
+    t.mock.method(cloud, 'profile', async () => ({ ok: false, code: 'OFFLINE' }));
+    const { practice, backup } = freshModules();
+    const group = bank.restoreGroup({ id: 'group-v2-easy-multiply', level: 'muldiv', difficulty: 'easy', size: 15 });
+    const first = bank.makeNumberQuestion('muldiv', 'easy', 'mul');
+    group.questions = [first];
+    for (let a = 2; a <= 5; a += 1) {
+        for (let b = 2; b <= 5; b += 1) {
+            const expr = a + ' × ' + b + ' =';
+            if (expr !== first.expr) group.questions.push({ ...first, expr, answer: a * b });
+        }
+    }
+    const original = group.questions.slice();
+    const session = practice.start(group);
+    practice.submit(session, grader.judgeNumber(first, -1));
+    assert.deepEqual(session.pendingDiagnosis.result.variants, []);
+    practice.retry(session, true);
+    assert.deepEqual(session.group.questions, original);
+    await backup.sync();
+});

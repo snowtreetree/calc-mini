@@ -1,0 +1,4 @@
+.DS_Store
+node_modules/
+.workbuddy/
+project.private.config.json
