@@ -95,28 +95,29 @@ Page({
             });
         });
         const ctx = canvas.getContext('2d');
-        let dpr = 2;
-        try {
-            dpr = wx.getSystemInfoSync().pixelRatio || 2;
-        } catch (err) {
-            // 部分基础库不能读取像素比，默认使用两倍图。
-        }
+        // A4 按约 192 dpi 导出，图片尺寸与手机屏幕密度无关。
+        const scale = 2;
         const W = 794;
         const H = 1123;
-        canvas.width = W * dpr;
-        canvas.height = H * dpr;
-        ctx.scale(dpr, dpr);
+        canvas.width = W * scale;
+        canvas.height = H * scale;
+        ctx.scale(scale, scale);
         const shot = kind => new Promise((resolve, reject) => {
             ctx.clearRect(0, 0, W, H);
             this.draw(ctx, W, H, kind);
             wx.canvasToTempFilePath({
-                canvas, destWidth: W * dpr, destHeight: H * dpr, fileType: 'png',
+                canvas, destWidth: canvas.width, destHeight: canvas.height, fileType: 'png',
                 success: result => resolve(result.tempFilePath), fail: reject,
             });
         });
-        const paper = await shot('questions');
-        await new Promise(resolve => setTimeout(resolve, 80));
-        return [paper, await shot('answers')];
+        try {
+            const paper = await shot('questions');
+            await new Promise(resolve => setTimeout(resolve, 80));
+            return [paper, await shot('answers')];
+        } finally {
+            canvas.width = 1;
+            canvas.height = 1;
+        }
     },
 
     async saveRemaining() {

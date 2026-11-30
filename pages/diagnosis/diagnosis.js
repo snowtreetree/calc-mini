@@ -5,6 +5,7 @@
    诊断数据来自内存会话，不落本地存储、不上传。 */
 
 const practice = require('../../utils/practice-session');
+const nav = require('../../utils/nav');
 
 Page({
     data: {
@@ -20,7 +21,7 @@ Page({
     onLoad() {
         const session = getApp().globalData.session;
         if (!session || !session.pendingDiagnosis) {
-            wx.navigateBack();
+            nav.backOrHome();
             return;
         }
         const result = session.pendingDiagnosis.result;
@@ -46,12 +47,16 @@ Page({
     returnToPractice(useVariant) {
         if (this._leaving) return;
         this._leaving = true;
-        practice.retry(getApp().globalData.session, useVariant);
-        wx.navigateBack({ fail: () => { this._leaving = false; } });
+        this._useVariant = useVariant;
+        wx.navigateBack({ fail: () => {
+            this._leaving = false;
+            this._useVariant = false;
+            wx.showToast({ title: '暂时没能返回，请再试一次', icon: 'none' });
+        } });
     },
 
     onUnload() {
         // 系统返回和右滑也回到当前题位。
-        practice.retry(getApp().globalData.session, false);
+        practice.retry(getApp().globalData.session, this._useVariant === true);
     },
 });

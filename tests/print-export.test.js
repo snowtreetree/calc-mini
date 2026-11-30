@@ -114,14 +114,25 @@ test('绘图节点暂时不可用可重试，生成题纸后再生成同组答�
         select() { return this; }, fields() { return this; },
         exec(report) { report(ready ? [{ node: canvas }] : []); },
     });
-    wx.getSystemInfoSync = () => ({ pixelRatio: 2 });
-    wx.canvasToTempFilePath = ({ success }) => success({ tempFilePath: kinds.at(-1) });
+    let failAnswers = true;
+    const sizes = [];
+    wx.canvasToTempFilePath = ({ destWidth, destHeight, success, fail }) => {
+        sizes.push([destWidth, destHeight]);
+        if (failAnswers && kinds.at(-1) === 'answers') fail();
+        else success({ tempFilePath: kinds.at(-1) });
+    };
     await page.onExport();
     assert.match(notices[0], /生成失败/);
     assert.equal(page.data.exporting, false);
     assert.deepEqual(savedPaths, []);
     ready = true;
     await page.onExport();
-    assert.deepEqual(kinds, ['questions', 'answers']);
-    assert.deepEqual(savedPaths, kinds);
+    assert.deepEqual(savedPaths, []);
+    assert.deepEqual([canvas.width, canvas.height], [1, 1]);
+    failAnswers = false;
+    await page.onExport();
+    assert.deepEqual(kinds, ['questions', 'answers', 'questions', 'answers']);
+    assert.deepEqual(savedPaths, ['questions', 'answers']);
+    assert.deepEqual(sizes, Array(4).fill([1588, 2246]));
+    assert.deepEqual([canvas.width, canvas.height], [1, 1]);
 });

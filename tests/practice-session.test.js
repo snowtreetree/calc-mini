@@ -139,6 +139,12 @@ test('从做题、诊断返回到收工，昵称只通过“我的”里已有�
     const diagnosis = page('../pages/diagnosis/diagnosis');
     diagnosis.onLoad();
     assert.equal(diagnosis.data.canTryVariant, true);
+    const navigateBack = wx.navigateBack;
+    wx.navigateBack = ({ fail }) => fail();
+    diagnosis.onBack();
+    assert.ok(app.globalData.session.pendingDiagnosis);
+    assert.equal(app.globalData.session.group.questions[0].expr, q.expr);
+    wx.navigateBack = navigateBack;
     diagnosis.onVariant();
     diagnosis.onUnload();
     exercise.onShow();
@@ -161,6 +167,10 @@ test('从做题、诊断返回到收工，昵称只通过“我的”里已有�
     exercise.onUnload();
     mine.onUnload();
     await backup.sync();
+    global.getCurrentPages = () => [diagnosis];
+    diagnosis.onLoad();
+    assert.equal(routes.at(-1), '/pages/index/index');
+    delete global.getCurrentPages;
 });
 
 test('存档云函数按当天文档取回专项，不读取历史列表', async () => {
