@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "题纸与答案",
+  "usingComponents": {
+    "nav-back": "../../components/nav-back/nav-back"
+  }
+}

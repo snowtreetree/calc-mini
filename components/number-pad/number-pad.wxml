@@ -1,0 +1,13 @@
+<view class="np-pad">
+    <view class="np-row" wx:for="{{rows}}" wx:for-item="row" wx:key="index">
+        <view
+            wx:for="{{row}}"
+            wx:key="key"
+            class="np-key {{item.fn ? 'np-key-fn' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onKey"
+        >
+            <text>{{item.label}}</text>
+        </view>
+    </view>
+</view>

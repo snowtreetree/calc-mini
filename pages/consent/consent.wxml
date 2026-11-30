@@ -1,0 +1,37 @@
+<view class="page cs-page anim-page-in">
+    <nav-back bind:back="goBack" />
+    <text class="cs-kicker">这一步请家长来点，孩子不用操作</text>
+    <text class="cs-title">一起上榜吗？</text>
+
+    <view class="cs-notice">
+        <text class="cs-notice-text">开启后，孩子会和小伙伴一起出现在周榜上。不开启也能照常练习、打印、攒小红花。</text>
+    </view>
+
+    <view class="card cs-list">
+        <text class="card-title">会用到这些信息</text>
+        <view class="cs-row"><text>· 昵称（家长自己填，保存在云端，只用于榜单显示）</text></view>
+        <view class="cs-row"><text>· 头像（云端保存，可选小动物头像，推荐）</text></view>
+        <view class="cs-sep"></view>
+        <text class="cs-list-label">不会获取</text>
+        <text class="cs-muted">真实姓名 · 学校 · 位置 · 手机号 · 聊天记录 · 成绩与错题明细</text>
+    </view>
+
+    <view class="card cs-preview">
+        <text class="cs-list-label">榜单上会显示</text>
+        <text class="cs-preview-name">{{previewName}}</text>
+        <text wx:if="{{hasProfile}}" class="cs-muted">可在「我的 → 修改」随时改名字或换头像</text>
+        <text wx:else class="cs-muted">还没起名字，榜单会先显示「小朋友」。想改的话，去「我的 → 设置」填一个就好。</text>
+    </view>
+
+    <view wx:if="{{pending !== 'withdraw'}}" class="cs-check" bindtap="toggleAgree">
+        <view class="cs-box {{agreed ? 'cs-box-on' : ''}}">{{agreed ? '✓' : ''}}</view>
+        <text class="cs-check-text">我是家长 / 监护人，同意把昵称和头像保存在云端，并已阅读《儿童个人信息保护规则》</text>
+    </view>
+
+    <view wx:if="{{pending === 'withdraw'}}" class="btn-primary cs-main" bindtap="retryWithdraw">等待确认退出 · 点此重试</view>
+    <view wx:else class="btn-primary cs-main" bindtap="agree">{{pending === 'grant' ? '等待确认上榜 · 点此重试' : '同意并上榜'}}</view>
+    <view class="btn-secondary" bindtap="decline">先不用，自己练</view>
+
+    <text class="cs-offline">{{cloudNote}}</text>
+    <text class="footnote">随时可在「我的 → 排行榜设置」撤回授权</text>
+</view>

@@ -1,0 +1,199 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const bank = require('../utils/question-bank');
+const grader = require('../utils/grader');
+const store = require('../utils/store');
+const cloud = require('../utils/cloud');
+
+function memoryStorage() {
+    let storage;
+    global.wx = {
+        getStorageSync() { return storage && structuredClone(storage); },
+        setStorageSync(key, value) { storage = structuredClone(value); },
+        removeStorageSync() { storage = undefined; },
+    };
+}
+
+function freshModules() {
+    delete require.cache[require.resolve('../utils/backup')];
+    delete require.cache[require.resolve('../utils/practice-session')];
+    return { backup: require('../utils/backup'), practice: require('../utils/practice-session') };
+}
+
+test('连续答错、换同类题、退出续练仍只占一个题位和一次首次作答', async t => {
+    memoryStorage();
+    t.mock.method(cloud, 'profile', async () => ({ ok: false, code: 'OFFLINE' }));
+    const { practice, backup } = freshModules();
+    let session = practice.start(bank.makeGroup('addsub', 5, 'easy'));
+    const groupId = session.group.id;
+    const first = session.group.questions[0];
+    for (let i = 0; i < 3; i++) {
+        const q = session.group.questions[session.index];
+        practice.submit(session, grader.judgeNumber(q, q.answer + 1));
+        practice.retry(session, i > 0);
+        assert.equal(session.index, 0);
+        assert.equal(session.group.questions.length, 5);
+        if (i === 0) assert.equal(session.group.questions[0].id, first.id);
+    }
+    assert.notEqual(session.group.questions[0].expr, first.expr);
+    assert.deepEqual(store.getToday().skills.addsub, { seen: 1, right: 0 });
+    session = practice.resume(backup.unfinished(groupId), null);
+    assert.deepEqual(session.group.questions[0], first);
+    while (session.index < 5) {
+        const q = session.group.questions[session.index];
+        practice.submit(session, grader.judgeNumber(q, q.answer));
+    }
+    const day = store.getToday();
+    assert.deepEqual(day.skills.addsub, { seen: 5, right: 4 });
+    assert.equal(day.questions, 5);
+    assert.equal(day.flowers, 5);
+    assert.equal(day.groups, 1);
+    assert.equal(backup.unfinished(groupId), null);
+    await backup.sync();
+});
+
+test('当天查得两组已完成时，开练额度无需等待历史分页', async t => {
+    memoryStorage();
+    const { backup } = freshModules();
+    const date = store.today();
+    const rows = {};
+    for (const id of ['group-first', 'group-second']) {
+        rows[id] = { id, date, done: 5, length: 5, size: 5, status: 'finished', groups: 1, flowers: 5 };
+    }
+    const calls = [];
+    let finishHistory, enterHistory;
+    const historyStarted = new Promise(resolve => { enterHistory = resolve; });
+    const history = new Promise(resolve => { finishHistory = resolve; });
+    t.mock.method(cloud, 'profile', async (action, params) => {
+        calls.push(action);
+        if (action === 'backupOpen') {
+            assert.equal(params.date, date);
+            return { ok: true, epoch: 'epoch', todayRows: rows };
+        }
+        if (action === 'get') return { ok: true, profile: null };
+        assert.equal(action, 'backupRead');
+        enterHistory();
+        return history;
+    });
+    const syncing = backup.sync(true);
+    await historyStarted;
+    await backup.prepareToday();
+    assert.equal(store.canStartAnotherGroup(), false);
+    assert.equal(calls.filter(action => action === 'backupOpen').length, 1);
+    finishHistory({ ok: true, days: [{ date, rows }], next: '' });
+    await syncing;
+    assert.equal(store.getFlowerTotal(), 10);
+});
+
+test('离线时保留本机额度，旧云函数按日期补读，续练可指定一组', async t => {
+    memoryStorage();
+    const { backup } = freshModules();
+    let online = false;
+    const date = store.today();
+    const row = { id: 'group-one', date, size: 10, done: 3, length: 10, flowers: 3, groups: 0,
+        started: 1, status: 'active', level: 'mixed', topic: 'order', difficulty: 'medium' };
+    const other = { ...row, id: 'group-two', started: 2 };
+    t.mock.method(cloud, 'profile', async (action, params) => {
+        if (!online) return { ok: false, code: 'OFFLINE' };
+        if (action === 'backupOpen') return { ok: true, epoch: 'old' };
+        assert.equal(action, 'backupRead');
+        assert.ok(params.after < date && params.after);
+        return { ok: true, days: [{ date, rows: { [row.id]: row, [other.id]: other } }], next: '' };
+    });
+    await backup.prepareToday();
+    assert.equal(store.canStartAnotherGroup(), true);
+    online = true;
+    await backup.prepareToday();
+    assert.equal(backup.unfinished().id, other.id);
+    assert.equal(backup.unfinished(row.id).topic, 'order');
+    assert.equal(backup.unfinished('missing'), null);
+});
+
+test('从做题、诊断返回到收工，昵称只通过“我的”里已有的家长设置保存', async t => {
+    memoryStorage();
+    t.mock.method(cloud, 'profile', async () => ({ ok: false, code: 'OFFLINE' }));
+    const { backup } = freshModules();
+    const app = { globalData: {} };
+    global.getApp = () => app;
+    const routes = [];
+    wx.navigateTo = wx.switchTab = ({ url }) => routes.push(url);
+    wx.navigateBack = () => routes.push('back');
+    wx.showToast = ({ title }) => routes.push(title);
+    function page(file) {
+        let definition;
+        global.Page = options => { definition = options; };
+        delete require.cache[require.resolve(file)];
+        require(file);
+        return { ...definition, data: { ...definition.data }, setData(patch) { Object.assign(this.data, patch); } };
+    }
+    const exercise = page('../pages/practice/practice');
+    exercise.onLoad({ level: 'mixed', difficulty: 'hard', topic: 'bracket', size: '5' });
+    exercise.onShow();
+    const q = exercise.data.question;
+    exercise.onSelect({ detail: { key: q.options.find(o => !o.correct).key } });
+    exercise.submit();
+    assert.equal(routes.at(-1), '/pages/diagnosis/diagnosis');
+    assert.ok(!exercise.data.offerNickname);
+    const diagnosis = page('../pages/diagnosis/diagnosis');
+    diagnosis.onLoad();
+    assert.equal(diagnosis.data.canTryVariant, true);
+    diagnosis.onVariant();
+    diagnosis.onUnload();
+    exercise.onShow();
+    assert.equal(exercise.data.indexText, '1 / 5');
+    assert.notEqual(exercise.data.question.expr, q.expr);
+    for (let i = 0; i < 5; i++) {
+        exercise.onSelect({ detail: { key: exercise.data.question.options.find(o => o.correct).key } });
+        exercise.submit();
+    }
+    assert.equal(exercise.data.finished, true);
+    assert.equal(exercise.data.offerNickname, true);
+    exercise.openFamilySettings();
+    assert.equal(routes.at(-1), '/pages/mine/mine');
+    const mine = page('../pages/mine/mine');
+    mine.onShow();
+    assert.equal(mine.data.editing, true);
+    assert.equal(mine.data.guardAgreed, false);
+    await mine.save();
+    assert.equal(store.getProfile().guardianConsent, false);
+    exercise.onUnload();
+    mine.onUnload();
+    await backup.sync();
+});
+
+test('存档云函数按当天文档取回专项，不读取历史列表', async () => {
+    const { practice: handle } = require('../cloudfunctions/profile/practice');
+    const date = store.today();
+    const docs = new Map([['backup_account', { epoch: 'one' }]]);
+    const reads = [];
+    const db = {
+        collection() {
+            return { doc(id) { return {
+                async get() { reads.push(id); return { data: docs.get(id) }; },
+                async set({ data }) { docs.set(id, data); },
+            }; } };
+        },
+        runTransaction(callback) { return callback(db); },
+    };
+    const group = bank.makeGroup('mixed', 5, 'hard', 'bracket');
+    const row = { id: group.id, date, started: 1, level: group.level, topic: group.topic,
+        difficulty: group.difficulty, size: 5, length: 5, done: 0, groups: 0, flowers: 0, status: 'active' };
+    assert.equal((await handle(db, 'account', { action: 'backupWrite', row, epoch: 'one' })).ok, true);
+    reads.length = 0;
+    const opened = await handle(db, 'account', { action: 'backupOpen', create: false, date });
+    assert.deepEqual(reads, ['backup_account', 'day_account_one_' + date]);
+    assert.deepEqual(opened.todayRows[group.id], row);
+    assert.deepEqual(bank.restoreGroup(opened.todayRows[group.id]), group);
+});
+
+test('系统已确认断网时，开练直接使用本机进度', async t => {
+    memoryStorage();
+    wx.getNetworkType = ({ success }) => success({ networkType: 'none' });
+    const calls = t.mock.method(cloud, 'profile', async () => ({ ok: false }));
+    const { backup } = freshModules();
+    await backup.prepareToday();
+    assert.equal(calls.mock.callCount(), 0);
+    assert.equal(store.canStartAnotherGroup(), true);
+});

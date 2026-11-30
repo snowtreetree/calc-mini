@@ -1,0 +1,45 @@
+<view class="page pt-page">
+    <nav-back bind:back="goBack" />
+    <text class="pt-title">{{scopeLabel}}题纸</text>
+    <text class="pt-sub">{{appName}} · {{difficultyLabel}} · A4 纵向 · 黑白可打印 · 共 2 张</text>
+
+    <view class="pt-sheet">
+        <text class="pt-fill">姓名 __________　日期 __________</text>
+        <view class="pt-tip">{{tipText}}</view>
+        <view class="pt-grid">
+            <view class="pt-item" wx:for="{{questions}}" wx:key="no">
+                <text class="pt-no">{{item.no}}.</text>
+                <text class="pt-expr">{{item.text}}</text>
+                <text class="pt-blank">＝ ____</text>
+            </view>
+        </view>
+        <view class="pt-cut"></view>
+        <text class="pt-self">今天我攒了 ____ 朵小红花　家长签名 __________</text>
+    </view>
+
+    <view class="card pt-note">
+        <text class="card-title">会导出 2 张图片</text>
+        <text class="card-sub">第 1 张是题纸，不印答案，给孩子；第 2 张是家长答案页，印好 {{questions.length}} 题结果。两张分开收，别一起放到孩子手边。</text>
+    </view>
+
+    <view class="pt-answers">
+        <view class="pt-answers-head" bindtap="toggleAnswers">
+            <text class="pt-answers-title">家长核对答案（{{questions.length}} 题）</text>
+            <text class="pt-answers-toggle">{{showAnswers ? '收起' : '点开看看'}} ›</text>
+        </view>
+        <view wx:if="{{showAnswers}}" class="pt-answers-body">
+            <view class="pt-answer-row" wx:for="{{questions}}" wx:key="no">
+                <text class="pt-answer-no">{{item.no}}.</text>
+                <text class="pt-answer-expr">{{item.text}}</text>
+                <text class="pt-answer-value">= {{item.answer}}</text>
+            </view>
+            <text class="pt-answers-foot">屏幕上只是临时核对；打印时答案会单独出一张图。</text>
+        </view>
+    </view>
+
+    <view class="btn-primary pt-export" bindtap="onExport">导出 2 张图片（题纸 + 答案）</view>
+    <text class="footnote">生成两张 A4 图片存到相册，由家长自行打印 · 黑白 · 100% 缩放</text>
+
+    <!-- 离屏 Canvas：不能 display:none，否则取不到绘制节点；两张图串行复用这一个节点 -->
+    <canvas type="2d" id="paperCanvas" class="pt-canvas"></canvas>
+</view>

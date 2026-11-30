@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "animal-buddy": "../animal-buddy/animal-buddy"
+  }
+}

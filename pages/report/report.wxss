@@ -1,0 +1,38 @@
+.rp-page { padding-bottom: 220rpx; }
+.rp-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24rpx; }
+.rp-title { font-size: 44rpx; font-weight: 700; }
+.rp-range, .rp-caption, .rp-date { color: #75695B; }
+.rp-range { font-size: 26rpx; }
+.rp-overview, .rp-topics { padding: 32rpx; }
+.rp-buddy { position: absolute; top: 24rpx; right: 28rpx; }
+.rp-line { display: block; margin-right: 84rpx; font-size: 38rpx; font-weight: 700; }
+.rp-sub, .rp-caption { display: block; margin-top: 12rpx; font-size: 26rpx; line-height: 1.55; }
+.rp-sub { margin-right: 72rpx; color: #685B4E; }
+.rp-history { margin-top: 28rpx; padding-top: 20rpx; border-top: 2rpx solid #F3E9D2; }
+.rp-history-label, .rp-kicker { font-size: 24rpx; color: #746047; }
+.rp-days { display: flex; margin-top: 20rpx; }
+.rp-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
+.rp-count { font-size: 24rpx; color: #5C5147; }
+.rp-track { height: 60rpx; width: 22rpx; border-bottom: 3rpx solid #E5D7BC; display: flex; align-items: flex-end; }
+.rp-bar { width: 100%; min-height: 3rpx; background: #EBAE3E; border-radius: 8rpx 8rpx 0 0; }
+.rp-date { font-size: 22rpx; }
+.rp-topic { border-bottom: 2rpx solid #F3E9D2; }
+.rp-topic:last-child { border: 0; }
+.rp-topic-toggle {
+    display: flex; width: 100%; margin: 0; padding: 20rpx 0; background: transparent;
+    justify-content: space-between; align-items: center; text-align: left; line-height: 1.55;
+}
+.rp-topic-label { font-size: 29rpx; color: #2D2A26; }
+.rp-focus { margin-left: 12rpx; font-size: 23rpx; color: #4C7042; }
+.rp-result, .rp-toggle-text { display: block; font-size: 24rpx; color: #5C5147; }
+.rp-detail { margin-bottom: 20rpx; padding: 20rpx; border-radius: 20rpx; background: #F0F6EB; }
+.rp-detail .rp-kicker { color: #4C7042; }
+.rp-quote { display: block; margin: 8rpx 0 16rpx; font-size: 28rpx; color: #335C30; }
+.rp-actions { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.rp-actions button, .rp-empty-action {
+    margin: 0; padding: 12rpx 20rpx; font-size: 26rpx; line-height: 1.5;
+    border: 2rpx solid #D6E5D0; border-radius: 18rpx; background: #FFF; color: #335C30;
+}
+.rp-empty-action { display: inline-block; margin-top: 20rpx; }
+.rp-notice { background: #FFF3D6; }
+.rp-notice-title, .rp-notice-text { display: block; margin-top: 12rpx; font-size: 28rpx; color: #5C5147; }

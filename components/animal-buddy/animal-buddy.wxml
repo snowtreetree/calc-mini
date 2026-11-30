@@ -1,0 +1,15 @@
+<view class="buddy-wrap buddy-{{type}} buddy-mood-{{mood}}" style="width:{{size}}rpx;height:{{size}}rpx;">
+    <view wx:if="{{mood == 'wave'}}" class="paw paw-l"></view>
+    <view wx:if="{{mood == 'wave'}}" class="paw paw-r"></view>
+    <view class="ear ear-l"></view>
+    <view class="ear ear-r"></view>
+    <view class="face">
+        <view class="eye eye-l"></view>
+        <view class="eye eye-r"></view>
+        <view wx:if="{{mood == 'plead'}}" class="shine shine-l"></view>
+        <view wx:if="{{mood == 'plead'}}" class="shine shine-r"></view>
+        <view class="nose"></view>
+        <view class="cheek cheek-l"></view>
+        <view class="cheek cheek-r"></view>
+    </view>
+</view>

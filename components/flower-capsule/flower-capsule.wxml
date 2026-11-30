@@ -1,0 +1,10 @@
+<view class="fc-pill" bindtap="onTap">
+    <view class="fc-flower">
+        <view class="fc-petal fc-p1"></view>
+        <view class="fc-petal fc-p2"></view>
+        <view class="fc-petal fc-p3"></view>
+        <view class="fc-petal fc-p4"></view>
+        <view class="fc-core"></view>
+    </view>
+    <text class="fc-text">我攒了 {{count}} 朵</text>
+</view>

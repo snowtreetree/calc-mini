@@ -1,0 +1,46 @@
+.cs-page { padding-bottom: 80rpx; }
+.cs-kicker { display: block; margin-top: 24rpx; font-size: 26rpx; color: #8A7C6C; }
+.cs-title { display: block; margin-top: 12rpx; font-size: 48rpx; font-weight: 700; }
+
+.cs-notice {
+    margin: 36rpx 0;
+    padding: 32rpx;
+    border-radius: 32rpx;
+    background: #FFE9EC;
+}
+.cs-notice-text { font-size: 30rpx; line-height: 1.7; color: #8A4557; }
+
+.cs-list-label { display: block; margin-bottom: 12rpx; font-size: 28rpx; font-weight: 700; color: #5C5147; }
+.cs-row { margin-top: 16rpx; font-size: 28rpx; color: #5C5147; }
+.cs-sep { height: 2rpx; margin: 28rpx 0; background: #F5E5BD; }
+.cs-muted { display: block; font-size: 26rpx; line-height: 1.7; color: #8A7C6C; }
+.cs-preview-name {
+    display: block;
+    margin: 8rpx 0 12rpx;
+    font-size: 38rpx;
+    font-weight: 700;
+    color: #2D2A26;
+}
+
+.cs-check { display: flex; margin-top: 36rpx; align-items: flex-start; }
+.cs-box {
+    width: 44rpx; height: 44rpx;
+    margin-right: 20rpx;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 3rpx solid #E7D3A8;
+    border-radius: 12rpx;
+    background: #FFFFFF;
+    font-size: 28rpx; color: #FFFFFF;
+}
+.cs-box-on { border-color: #7BB661; background: #7BB661; }
+.cs-check-text { flex: 1; font-size: 28rpx; line-height: 1.6; color: #5C5147; }
+
+.cs-main { margin-top: 48rpx; }
+.cs-offline {
+    display: block;
+    margin-top: 32rpx;
+    text-align: center;
+    font-size: 24rpx;
+    color: #8A7C6C;
+}

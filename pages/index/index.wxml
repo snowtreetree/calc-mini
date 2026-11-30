@@ -1,0 +1,79 @@
+<view class="page paper-grid idx-page">
+    <!-- 顶部工具行 -->
+    <view class="idx-toolbar">
+        <flower-capsule count="{{flowerTotal}}" bind:flower="goFlower" />
+        <view class="idx-print" bindtap="goPrint">打印题纸</view>
+    </view>
+
+    <!-- 品牌问候：压成两行，不占三行 -->
+    <view class="idx-hero">
+        <view class="idx-hero-buddy"><animal-buddy type="owl" size="{{76}}" /></view>
+        <text class="idx-hello">今天练什么？</text>
+        <text class="idx-slogan">{{slogan}}</text>
+    </view>
+
+    <button wx:if="{{resumeId}}" class="idx-resume" data-id="{{resumeId}}" bindtap="resumePractice" disabled="{{!!entryAction}}">
+        <text>继续上次练习</text><text class="idx-resume-detail">{{resumeLabel}} ›</text>
+    </button>
+
+    <!-- 维度一：内容范围。三张紧凑卡并排一行 -->
+    <text class="section-label">选一关</text>
+    <view class="idx-levels">
+        <view
+            wx:for="{{levels}}"
+            wx:key="key"
+            class="idx-level {{selectedLevel == item.key ? 'idx-level-on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="selectLevel"
+        >
+            <text wx:if="{{selectedLevel == item.key}}" class="idx-check">✓</text>
+            <view class="idx-ops">
+                <view
+                    wx:for="{{item.cells}}"
+                    wx:for-item="cell"
+                    wx:key="char"
+                    class="idx-op {{cell.active ? 'idx-op-on' : ''}}"
+                >{{cell.char}}</view>
+            </view>
+            <text class="idx-level-title">{{item.title}}</text>
+            <text class="idx-level-desc">{{item.desc}}</text>
+        </view>
+    </view>
+
+    <!-- 维度二：难度层级（与内容范围正交） -->
+    <text class="section-label">难不难？</text>
+    <view class="idx-diffs">
+        <view
+            wx:for="{{difficulties}}"
+            wx:key="key"
+            class="idx-diff {{selectedDifficulty == item.key ? 'idx-diff-on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="selectDifficulty"
+        >
+            <text class="idx-diff-title">{{item.title}}</text>
+            <view class="idx-dots">
+                <view wx:for="{{item.dots}}" wx:for-item="dot" wx:key="*this" class="idx-dot"></view>
+            </view>
+        </view>
+    </view>
+    <text class="idx-diff-note">{{difficultyNote}}</text>
+
+    <!-- 题量 -->
+    <text class="section-label">这次练几题？</text>
+    <view class="idx-sizes">
+        <view
+            wx:for="{{groupSizes}}"
+            wx:key="*this"
+            class="idx-size {{selectedSize == item ? 'idx-size-on' : ''}}"
+            data-size="{{item}}"
+            bindtap="selectSize"
+        >{{item}} 题</view>
+    </view>
+    <text class="idx-size-hint">{{groupHint}}</text>
+
+    <!-- 主操作固定在自定义底栏上方：任何机型都不用滚动就能点 -->
+    <view class="idx-dock">
+        <button class="btn-primary idx-start" bindtap="startPractice" disabled="{{!!entryAction}}">{{entryAction == 'start' ? '正在准备练习…' : (resumeId ? '按当前设置新开一组' : '开始练习')}}</button>
+        <text class="idx-dock-sub" bindtap="setupBackup">{{backupEnabled ? backupStatus : '用微信账号保存练习记录 ›'}}</text>
+    </view>
+</view>

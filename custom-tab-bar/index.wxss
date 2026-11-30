@@ -1,0 +1,46 @@
+.wtb-bar {
+    position: fixed;
+    left: 48rpx; right: 48rpx; bottom: 28rpx;
+    display: flex;
+    height: 92rpx;
+    align-items: center;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 92rpx;
+    background: #FFFFFF;
+    box-shadow: 0 8rpx 32rpx rgba(217, 184, 115, .18);
+    z-index: 20;
+    overflow: hidden;
+}
+.wtb-pill {
+    position: absolute;
+    left: 0; top: 6rpx; bottom: 6rpx;
+    width: 33.3333%;
+    border-radius: 92rpx;
+    background: #FFC857;
+    z-index: 0;
+    /* 稍活泼：320ms 轻微过冲，不做方向性位移 */
+    transition: transform 320ms cubic-bezier(.34, 1.42, .64, 1);
+}
+.wtb-item {
+    position: relative;
+    display: flex;
+    flex: 1;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    color: #8A7C6C;
+    font-size: 28rpx;
+    z-index: 1;
+}
+.wtb-label {
+    display: block;
+    transition: transform 260ms cubic-bezier(.34, 1.42, .64, 1),
+                color 200ms ease,
+                font-weight 200ms ease;
+}
+.wtb-item-on { color: #2D2A26; font-weight: 700; }
+.wtb-item-on .wtb-label { transform: scale(1.08); }
+
+@media (prefers-reduced-motion: reduce) {
+    .wtb-pill, .wtb-label { transition: none; }
+}

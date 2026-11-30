@@ -1,0 +1,28 @@
+.fc-pill {
+    display: inline-flex;
+    height: 64rpx;
+    padding: 0 26rpx 0 20rpx;
+    align-items: center;
+    border: 2rpx solid #F7D6DB;
+    border-radius: 64rpx;
+    background: #FFE9EC;
+}
+.fc-text { margin-left: 14rpx; font-size: 26rpx; color: #C4566C; }
+.fc-flower { position: relative; width: 36rpx; height: 36rpx; }
+.fc-petal {
+    position: absolute;
+    width: 18rpx; height: 18rpx;
+    border-radius: 50%;
+    background: #FF7A8A;
+}
+.fc-p1 { left: 9rpx; top: 0; }
+.fc-p2 { right: 0; top: 9rpx; }
+.fc-p3 { left: 9rpx; bottom: 0; }
+.fc-p4 { left: 0; top: 9rpx; }
+.fc-core {
+    position: absolute;
+    left: 11rpx; top: 11rpx;
+    width: 14rpx; height: 14rpx;
+    border-radius: 50%;
+    background: #FFC857;
+}

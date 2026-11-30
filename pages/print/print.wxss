@@ -1,0 +1,83 @@
+.pt-page { padding-bottom: 80rpx; }
+.pt-title { display: block; font-size: 44rpx; font-weight: 700; }
+.pt-sub { display: block; margin-top: 8rpx; font-size: 26rpx; color: #8A7C6C; }
+
+.pt-sheet {
+    margin-top: 32rpx;
+    padding: 32rpx 28rpx;
+    border: 2rpx solid #E7D3A8;
+    border-radius: 24rpx;
+    background: #FFFFFF;
+}
+.pt-fill { display: block; font-size: 26rpx; color: #5C5147; }
+.pt-tip {
+    margin-top: 20rpx;
+    padding: 16rpx;
+    border: 2rpx solid #E7D3A8;
+    border-radius: 12rpx;
+    font-size: 24rpx;
+    color: #5C5147;
+}
+.pt-grid { display: flex; flex-wrap: wrap; margin-top: 24rpx; }
+.pt-item {
+    display: flex;
+    width: 50%;
+    padding: 18rpx 8rpx;
+    align-items: center;
+    border-bottom: 2rpx dashed #F0E6D0;
+}
+.pt-no { width: 44rpx; font-size: 24rpx; color: #8A7C6C; }
+.pt-expr {
+    flex: 1;
+    font-family: "DIN Alternate", "Inter", sans-serif;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #2D2A26;
+}
+.pt-blank { font-size: 24rpx; color: #8A7C6C; }
+.pt-cut { margin: 28rpx 0 20rpx; border-top: 2rpx dashed #E7D3A8; }
+.pt-self { display: block; font-size: 24rpx; color: #5C5147; }
+
+.pt-note { margin-top: 28rpx; }
+
+.pt-answers {
+    margin-top: 24rpx;
+    border: 2rpx solid #E7D3A8;
+    border-radius: 20rpx;
+    background: #FFFDF7;
+    overflow: hidden;
+}
+.pt-answers-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 26rpx 24rpx;
+}
+.pt-answers-title { font-size: 28rpx; font-weight: 600; color: #2D2A26; }
+.pt-answers-toggle { font-size: 26rpx; color: #A8763E; }
+.pt-answers-body { padding: 0 24rpx 24rpx; }
+.pt-answer-row {
+    display: flex;
+    align-items: center;
+    padding: 14rpx 4rpx;
+    border-bottom: 2rpx dashed #F0E6D0;
+}
+.pt-answer-no { width: 48rpx; font-size: 24rpx; color: #8A7C6C; }
+.pt-answer-expr {
+    flex: 1;
+    font-family: "DIN Alternate", "Inter", sans-serif;
+    font-size: 26rpx;
+    color: #2D2A26;
+}
+.pt-answer-value { font-size: 28rpx; font-weight: 700; color: #7BB661; }
+.pt-answers-foot { display: block; padding-top: 20rpx; font-size: 24rpx; color: #8A7C6C; }
+
+.pt-export { margin-top: 40rpx; }
+
+.pt-canvas {
+    position: fixed;
+    left: -3000px;
+    top: 0;
+    width: 794px;
+    height: 1123px;
+}

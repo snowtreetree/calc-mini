@@ -1,0 +1,107 @@
+/* 纯 CSS 中性小动物：不加蝴蝶结/裙子/赛车等性别符号，不用粉蓝二分配色 */
+.buddy-wrap { position: relative; display: block; }
+.face {
+    position: absolute;
+    left: 8%; top: 12%;
+    width: 84%; height: 78%;
+    border-radius: 50%;
+}
+.ear { position: absolute; top: 0; width: 28%; height: 28%; }
+.ear-l { left: 6%; }
+.ear-r { right: 6%; }
+.eye {
+    position: absolute; top: 36%;
+    width: 12%; height: 14%;
+    border-radius: 50%;
+    background: #2D2A26;
+}
+.eye-l { left: 25%; }
+.eye-r { right: 25%; }
+.nose {
+    position: absolute; left: 44%; top: 57%;
+    width: 12%; height: 9%;
+    border-radius: 50%;
+    background: #2D2A26;
+}
+.cheek {
+    position: absolute; top: 58%;
+    width: 13%; height: 8%;
+    border-radius: 50%;
+    background: rgba(255, 140, 122, .35);
+}
+.cheek-l { left: 12%; }
+.cheek-r { right: 12%; }
+
+/* 小猫头鹰 · 提示员 */
+.buddy-owl .face { background: #D6ECFA; border: 3rpx solid #A9D5EA; }
+.buddy-owl .ear { background: #A9D5EA; border-radius: 60% 60% 10% 10%; }
+.buddy-owl .ear-l { transform: rotate(-28deg); }
+.buddy-owl .ear-r { transform: rotate(28deg); }
+
+/* 小狐狸 · 复盘员 */
+.buddy-fox .face { background: #FFE3D3; border: 3rpx solid #F3C6A8; }
+.buddy-fox .ear {
+    width: 0; height: 0;
+    background: transparent;
+    border-left: 18rpx solid transparent;
+    border-right: 18rpx solid transparent;
+    border-bottom: 34rpx solid #F3C6A8;
+}
+.buddy-fox .ear-l { transform: rotate(-18deg); }
+.buddy-fox .ear-r { transform: rotate(18deg); }
+
+/* 小熊 · 记录员 */
+.buddy-bear .face { background: #F6E7CD; border: 3rpx solid #E7D3A8; }
+.buddy-bear .ear { background: #E7D3A8; border-radius: 50%; top: 2%; }
+
+/* 小刺猬 · 陪伴员 */
+.buddy-hedgehog .face { background: #EDF6E8; border: 3rpx solid #BFD9AE; }
+.buddy-hedgehog .ear {
+    background: #8A7C6C;
+    border-radius: 60% 60% 10% 10%;
+    height: 22%;
+}
+.buddy-hedgehog .ear-l { transform: rotate(-35deg); }
+.buddy-hedgehog .ear-r { transform: rotate(35deg); }
+
+/* ---------- 情绪：只给结束提醒与欢迎位用，不进算式区 ---------- */
+/* plead：眼睛放大 + 一点高光，像在小小地挽留 */
+.buddy-mood-plead .eye { top: 32%; height: 18%; border-radius: 50% 50% 45% 45%; }
+.buddy-mood-plead .cheek { background: rgba(255, 140, 122, .5); }
+.shine {
+    position: absolute; top: 37%;
+    width: 5%; height: 5%;
+    border-radius: 50%;
+    background: #FFFFFF;
+}
+.shine-l { left: 27%; }
+.shine-r { right: 27%; }
+
+/* wave：小爪子慢慢挥，身体轻轻摇，幅度很小不闹腾 */
+@keyframes buddyWave {
+    0%, 100% { transform: rotate(-10deg); }
+    50%      { transform: rotate(26deg); }
+}
+@keyframes buddySway {
+    0%, 100% { transform: rotate(-2deg); }
+    50%      { transform: rotate(2deg); }
+}
+.buddy-mood-wave { animation: buddySway 1600ms ease-in-out infinite; }
+.paw {
+    position: absolute;
+    width: 22%; height: 17%;
+    border-radius: 50%;
+    background: #E7D3A8;
+    border: 3rpx solid #D9BE8E;
+    z-index: 3;
+}
+.paw-l { left: -5%; top: 54%; }
+.paw-r {
+    right: -5%; top: 44%;
+    transform-origin: 25% 80%;
+    animation: buddyWave 900ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .buddy-mood-wave, .paw-r { animation: none !important; }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "qqks-profile",
+  "version": "1.0.0",
+  "description": "圈圈口算 · 儿童资料云端副本（头像昵称）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

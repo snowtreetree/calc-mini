@@ -1,0 +1,41 @@
+.sq-card {
+    padding: 36rpx 28rpx;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 40rpx;
+    background: #FFFFFF;
+    box-shadow: 0 8rpx 32rpx rgba(217, 184, 115, .14);
+}
+.sq-label { display: block; font-size: 28rpx; color: #5C5147; }
+.sq-expr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 28rpx 0 36rpx;
+    min-height: 110rpx;
+    font-family: "DIN Alternate", "Inter", "Helvetica Neue", sans-serif;
+    font-size: 76rpx;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #2D2A26;
+}
+.sq-options { display: flex; flex-direction: column; }
+.sq-option {
+    display: flex;
+    height: 112rpx;
+    margin-top: 16rpx;
+    padding: 0 28rpx;
+    align-items: center;
+    justify-content: space-between;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 28rpx;
+    background: #FFFFFF;
+    font-family: "DIN Alternate", "Inter", "Helvetica Neue", sans-serif;
+    font-size: 40rpx;
+    color: #2D2A26;
+}
+.sq-option-on {
+    border-color: #FFC857;
+    background: #FFF3D6;
+    font-weight: 700;
+}
+.sq-check { font-size: 36rpx; color: #7BB661; }

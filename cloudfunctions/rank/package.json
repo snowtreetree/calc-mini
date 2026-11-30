@@ -1,0 +1,9 @@
+{
+  "name": "qqks-rank",
+  "version": "1.0.0",
+  "description": "圈圈口算 · 小红花跨用户周榜脱敏聚合",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

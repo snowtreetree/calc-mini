@@ -1,0 +1,76 @@
+<view class="page pr-page">
+    <!-- 一组完成态 -->
+    <block wx:if="{{finished}}">
+        <view class="pr-finish">
+            <view class="pr-finish-buddy"><animal-buddy type="bear" size="{{140}}" /></view>
+            <text class="pr-finish-title">这一组练完啦</text>
+            <text class="pr-finish-sub">不急，慢慢来就很棒</text>
+            <view class="pr-finish-card">
+                <text class="pr-finish-flower">今天攒了 {{flowerTotal}} 朵小红花</text>
+                <text class="pr-finish-note" bindtap="retryBackup">{{backupStatus}}</text>
+            </view>
+            <view class="btn-primary" bindtap="finishPractice">收工</view>
+            <button wx:if="{{canAnother}}" class="btn-secondary" bindtap="anotherGroup" disabled="{{preparingGroup}}">{{preparingGroup ? '正在准备练习…' : '再来一组'}}</button>
+            <text wx:else class="footnote">今天练到这里，明天再来</text>
+            <button wx:if="{{offerNickname}}" class="pr-family-link" bindtap="openFamilySettings">家长设置昵称</button>
+            <text class="footnote">不计时 · 做错也没关系</text>
+        </view>
+    </block>
+
+    <!-- 做题态 -->
+    <block wx:else>
+        <view class="pr-top">
+            <nav-back label="结束练习" hint="{{indexText}}" bind:back="askEnd" />
+        </view>
+        <view class="pr-track"><view class="pr-fill" style="width:{{progress}}%;"></view></view>
+
+        <view wx:if="{{showGain}}" class="pr-gain">+1 朵小红花</view>
+
+        <!-- 题目区整体入场；stageKey 交替让每次换题都重播 -->
+        <view class="pr-stage pr-stage-{{stageKey ? 'b' : 'a'}}">
+        <!-- 分步模式 01 -->
+        <block wx:if="{{mode == 'step'}}">
+            <text class="pr-title">今天的练习</text>
+            <view class="pr-step card">
+                <view class="pr-step-buddy"><animal-buddy type="owl" size="{{96}}" /></view>
+                <text class="pr-step-label">第 1 步</text>
+                <text class="pr-step-text">先圈出要先算的那一部分</text>
+            </view>
+            <step-question
+                question="{{question}}"
+                selectedKey="{{selectedKey}}"
+                bind:select="onSelect"
+            />
+            <view class="pr-submit {{canSubmit ? 'btn-primary' : 'btn-primary disabled'}}" bindtap="submit">选好了，下一步</view>
+        </block>
+
+        <!-- 数字模式 09 -->
+        <block wx:else>
+            <view class="pr-numcard card">
+                <!-- 猫头鹰探头，卡片不裁切 -->
+                <view class="pr-num-buddy"><animal-buddy type="owl" size="{{96}}" /></view>
+                <text class="pr-num-label">算一算 · {{stepLabel}}</text>
+                <view class="pr-num-expr">
+                    <text class="expr">{{question.expr}}</text>
+                    <view class="pr-answer {{numberValue ? 'pr-answer-on' : ''}}">{{numberValue || ''}}</view>
+                </view>
+                <text class="pr-num-tip">点下面的数字填答案</text>
+                <view class="pr-teach" bindtap="toggleHint">教我怎么做</view>
+                <view wx:if="{{showHint}}" class="pr-hint"><text>{{hintText}}</text></view>
+            </view>
+            <number-pad value="{{numberValue}}" bind:key="onKey" />
+            <view class="pr-submit {{canSubmit ? 'btn-primary' : 'btn-primary disabled'}}" bindtap="submit">检查</view>
+        </block>
+
+        </view>
+
+        <text class="footnote">不计时 · 做错也没关系</text>
+    </block>
+
+    <end-confirm-dialog
+        visible="{{showEndDialog}}"
+        flowerTotal="{{flowerTotal}}"
+        bind:end="onEnd"
+        bind:continue="onContinue"
+    />
+</view>

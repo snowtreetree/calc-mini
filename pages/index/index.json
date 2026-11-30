@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "圈圈口算",
+  "usingComponents": {
+    "flower-capsule": "../../components/flower-capsule/flower-capsule",
+    "animal-buddy": "../../components/animal-buddy/animal-buddy"
+  }
+}

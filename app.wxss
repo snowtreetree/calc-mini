@@ -1,0 +1,258 @@
+/* 圈圈口算 · 全局设计系统
+   设计稿 v2：暖奶油底 / 故事书黄 / 珊瑚 / 薄荷 / 圈选蓝
+   不做深浅色切换、不做中英文切换。 */
+
+page {
+    --bg: #FFFAF0;
+    --card: #FFFFFF;
+    --primary: #FFC857;
+    --primary-soft: #FFF3D6;
+    --coral: #FF8C7A;
+    --flower: #FF7A8A;
+    --green: #7BB661;
+    --blue: #6BB6E0;
+    --blue-bg: #D6ECFA;
+    --blue-ink: #245C7C;
+    --ink: #2D2A26;
+    --ink-2: #5C5147;
+    --ink-3: #8A7C6C;
+    --line: #F5E5BD;
+    --line-strong: #E7D3A8;
+    --feedback: #FFEDE8;
+    --tip: #E8F4FB;
+    --talk: #EDF6E8;
+    --consent: #FFE9EC;
+    --radius-card: 40rpx;
+    --radius-btn: 32rpx;
+
+    box-sizing: border-box;
+    min-height: 100%;
+    background: #FFFAF0;
+    color: #2D2A26;
+    font-family: "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 30rpx;
+    line-height: 1.6;
+}
+
+view, text, button, input { box-sizing: border-box; }
+
+button { border-radius: 32rpx; }
+button::after { border: none; }
+
+/* ---------- 页面容器 ---------- */
+.page {
+    min-height: 100vh;
+    padding: 32rpx 32rpx 64rpx;
+}
+
+/* 前置页与榜单页的淡方格纸纹理；做题页 / 诊断页不加 */
+.paper-grid {
+    background-color: #FFFAF0;
+    background-image:
+        linear-gradient(to right, rgba(246, 231, 205, .55) 2rpx, transparent 2rpx),
+        linear-gradient(to bottom, rgba(246, 231, 205, .55) 2rpx, transparent 2rpx),
+        linear-gradient(to right, rgba(247, 228, 220, .35) 2rpx, transparent 2rpx),
+        linear-gradient(to bottom, rgba(247, 228, 220, .35) 2rpx, transparent 2rpx);
+    background-size: 120rpx 120rpx, 120rpx 120rpx, 120rpx 120rpx, 120rpx 120rpx;
+    background-position: 0 0, 0 0, 60rpx 60rpx, 60rpx 60rpx;
+}
+
+/* ---------- 卡片 ---------- */
+.card {
+    position: relative;
+    padding: 32rpx;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 40rpx;
+    background: #FFFFFF;
+    box-shadow: 0 8rpx 32rpx rgba(217, 184, 115, .14);
+}
+
+.card + .card { margin-top: 24rpx; }
+
+.card-title {
+    display: block;
+    font-size: 34rpx;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #2D2A26;
+}
+
+.card-sub {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 26rpx;
+    color: #8A7C6C;
+}
+
+.section-label {
+    display: block;
+    margin: 36rpx 0 16rpx;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #5C5147;
+}
+
+/* ---------- 按钮 ---------- */
+.btn-primary,
+.btn-secondary {
+    display: flex;
+    width: 100%;
+    height: 96rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 32rpx;
+    font-size: 36rpx;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.btn-primary { background: #FFC857; color: #2D2A26; }
+.btn-primary.disabled { background: #F2E4C4; color: #A89B89; }
+.btn-secondary {
+    margin-top: 20rpx;
+    border: 2rpx solid #E7D3A8;
+    background: #FFFFFF;
+    color: #5C5147;
+}
+
+/* ---------- 胶囊 / 标签 ---------- */
+.pill {
+    display: inline-flex;
+    height: 60rpx;
+    padding: 0 24rpx;
+    align-items: center;
+    border-radius: 60rpx;
+    background: #FFF3D6;
+    color: #5C5147;
+    font-size: 26rpx;
+}
+
+.pill-flower { background: #FFE9EC; color: #C4566C; }
+
+.tag {
+    display: inline-flex;
+    padding: 6rpx 18rpx;
+    border-radius: 30rpx;
+    background: #FFF3D6;
+    color: #8A7C6C;
+    font-size: 24rpx;
+}
+
+/* ---------- 算式 ---------- */
+.expr {
+    font-family: "DIN Alternate", "Inter", "Helvetica Neue", sans-serif;
+    font-size: 80rpx;
+    font-weight: 700;
+    letter-spacing: 2rpx;
+    color: #2D2A26;
+}
+
+.expr-block {
+    padding: 6rpx 14rpx;
+    border-radius: 16rpx;
+}
+
+.expr-block.active {
+    background: #D6ECFA;
+    color: #245C7C;
+}
+
+/* ---------- 脚注 ---------- */
+.footnote {
+    display: block;
+    margin-top: 32rpx;
+    text-align: center;
+    font-size: 26rpx;
+    color: #8A7C6C;
+}
+
+/* ---------- 小动物贴纸 ---------- */
+/* 只在提示位 / 鼓励位，不进算式区、不压文字、不做动画 */
+.buddy {
+    position: absolute;
+    top: -36rpx;
+    right: 24rpx;
+    width: 96rpx;
+    height: 96rpx;
+    z-index: 2;
+}
+
+.buddy-face {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 52rpx;
+    line-height: 1;
+}
+
+.buddy-face.buddy-owl { background: #D6ECFA; }
+.buddy-face.buddy-fox { background: #FFE3D3; }
+.buddy-face.buddy-bear { background: #F6E7CD; }
+.buddy-face.buddy-hedgehog { background: #EDF6E8; }
+
+/* ---------- 通用文本 ---------- */
+.hint-line { display: block; font-size: 28rpx; color: #5C5147; }
+.muted { color: #8A7C6C; }
+.center { text-align: center; }
+
+/* ---------- 切换动效 v3 · 稍活泼 ----------
+   统一节奏：入场 280ms、状态切换 220–260ms、滑块 320ms。
+   回弹幅度控制在 3%–8%，不做翻页 / 滑动，避免「赶进度」的暗示。 */
+
+@keyframes wbFadeUp {
+    0%   { opacity: 0; transform: translateY(16rpx); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes wbPopIn {
+    0%   { opacity: 0; transform: scale(.88); }
+    70%  { opacity: 1; transform: scale(1.04); }
+    100% { opacity: 1; transform: scale(1); }
+}
+@keyframes wbPop {
+    0%   { transform: scale(1); }
+    55%  { transform: scale(1.14); }
+    100% { transform: scale(1); }
+}
+/* 两个等价动画名交替使用，保证同一节点连续切换时动画会重播 */
+@keyframes wbQInA {
+    0%   { opacity: 0; transform: translateY(20rpx) scale(.97); }
+    70%  { opacity: 1; transform: translateY(-4rpx) scale(1.01); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes wbQInB {
+    0%   { opacity: 0; transform: translateY(20rpx) scale(.97); }
+    70%  { opacity: 1; transform: translateY(-4rpx) scale(1.01); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 非 tab 页的内容入场；tab 页被缓存，不重复播放 */
+.anim-page-in { animation: wbFadeUp 280ms cubic-bezier(.22, .8, .3, 1) both; }
+.wb-pop-in { animation: wbPopIn 320ms cubic-bezier(.34, 1.5, .64, 1) both; }
+.wb-pop { animation: wbPop 340ms cubic-bezier(.34, 1.5, .64, 1) both; }
+.pr-stage-a { animation: wbQInA 360ms cubic-bezier(.34, 1.42, .64, 1) both; }
+.pr-stage-b { animation: wbQInB 360ms cubic-bezier(.34, 1.42, .64, 1) both; }
+
+/* 所有可点元素统一的按压 / 状态缓动 */
+.btn-primary, .btn-secondary, .ecd-btn, .mn-row, .idx-level, .idx-size, .idx-op, .idx-diff {
+    transition: transform 220ms cubic-bezier(.34, 1.42, .64, 1),
+                background-color 220ms ease,
+                border-color 220ms ease,
+                box-shadow 220ms ease,
+                color 220ms ease;
+}
+
+/* 系统开启「减少动态效果」时全部退化为瞬时切换 */
+@media (prefers-reduced-motion: reduce) {
+    .anim-page-in, .wb-pop-in, .wb-pop, .pr-stage-a, .pr-stage-b,
+    .idx-check, .idx-size-on, .pr-gain, .pr-finish, .ecd-dialog, .ecd-mask,
+    .ecd-buddy, .ecd-flower, .ecd-spark, .mn-editor, .lb-row, .lb-avatar {
+        animation: none !important;
+    }
+    .btn-primary, .btn-secondary, .ecd-btn, .mn-row, .idx-level, .idx-size,
+    .idx-op, .idx-diff, .pr-fill, .wtb-pill, .wtb-label, .ecd-dialog, .ecd-mask {
+        transition: none !important;
+    }
+}

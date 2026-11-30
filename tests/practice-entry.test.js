@@ -1,0 +1,173 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const backup = require('../utils/backup');
+const store = require('../utils/store');
+const bank = require('../utils/question-bank');
+
+function loadPage(file) {
+    let definition;
+    global.Page = options => { definition = options; };
+    delete require.cache[require.resolve(file)];
+    require(file);
+    delete global.Page;
+    return Object.assign({}, definition, {
+        data: { ...definition.data },
+        setData(values) { Object.assign(this.data, values); },
+    });
+}
+
+function device() {
+    const links = [];
+    const notices = [];
+    global.wx = {
+        navigateTo({ url, success }) {
+            links.push(new URL(url, 'https://example.test'));
+            success();
+        },
+        showToast({ title }) { notices.push(title); },
+    };
+    return { links, notices };
+}
+
+function event(data) {
+    return { currentTarget: { dataset: data } };
+}
+
+function week(skills, questions = 0) {
+    return Array.from({ length: 7 }, (_, i) => ({
+        key: 'day-' + i, label: String(i), questions: i === 6 ? questions : 0,
+        groups: 0, flowers: 0, cause: {}, skills: i === 6 ? skills : {},
+    }));
+}
+
+test('首页按刚选的关卡新开，可独立恢复指定组，打印题纸沿用关卡', async t => {
+    const { links } = device();
+    const home = loadPage('../pages/index/index');
+    const saved = { id: 'old+group', level: 'mixed', done: 3, length: 10 };
+    t.mock.method(backup, 'unfinished', () => saved);
+    let ready;
+    const prepare = t.mock.method(backup, 'prepareToday', () => new Promise(resolve => { ready = resolve; }));
+    const quota = t.mock.method(store, 'canStartAnotherGroup', () => true);
+    home.refresh();
+    assert.equal(home.data.resumeLabel, '混合 · 第 4 / 10 题');
+    await home.resumePractice(event({ id: home.data.resumeId }));
+    assert.equal(links[0].searchParams.get('resume'), saved.id);
+    assert.equal(prepare.mock.callCount(), 0);
+    assert.equal(quota.mock.callCount(), 1);
+
+    home.selectDifficulty(event({ key: 'hard' }));
+    home.selectLevel(event({ key: 'addsub' }));
+    home.selectSize(event({ size: '5' }));
+    assert.equal(home.data.difficultyNote, bank.difficultyNote('addsub', 'hard'));
+    const starting = home.startPractice();
+    await home.startPractice();
+    assert.equal(prepare.mock.callCount(), 1);
+    assert.equal(home.data.entryAction, 'start');
+    assert.equal(quota.mock.callCount(), 1);
+    assert.equal(links.length, 1);
+    ready();
+    await starting;
+    assert.equal(quota.mock.callCount(), 2);
+    assert.equal(home.data.entryAction, '');
+    assert.deepEqual(Object.fromEntries(links[1].searchParams), { level: 'addsub', difficulty: 'hard', size: '5' });
+
+    await home.goPrint();
+    const print = loadPage('../pages/print/print');
+    print.onLoad(Object.fromEntries(links[2].searchParams));
+    assert.equal(print.data.scopeLabel, '加减');
+    assert.equal(print.data.difficultyLabel, '复杂');
+    assert.equal(print.data.questions.length, 12);
+    assert.ok(print.data.questions.every(q => /^\d+ [−+] \d+$/.test(q.text)));
+    assert.doesNotMatch(print.data.tipText, /括号/);
+});
+
+test('首页和报告共用开组限额，页面离开后不会迟到跳转，失败后可重试', async t => {
+    const { links, notices } = device();
+    const home = loadPage('../pages/index/index');
+    const report = loadPage('../pages/report/report');
+    const prepare = t.mock.method(backup, 'prepareToday', async () => {});
+    const quota = t.mock.method(store, 'canStartAnotherGroup', () => false);
+    await home.startPractice();
+    await home.resumePractice(event({ id: 'unfinished-group' }));
+    await report.startTopic(event({ key: 'order' }));
+    assert.equal(prepare.mock.callCount(), 2);
+    assert.equal(quota.mock.callCount(), 3);
+    assert.ok(notices.every(title => title.includes('明天')));
+    assert.equal(links.length, 0);
+
+    let release;
+    prepare.mock.mockImplementation(() => new Promise(resolve => { release = resolve; }));
+    const pending = home.startPractice();
+    home.onHide();
+    release();
+    await pending;
+    assert.equal(links.length, 0);
+    assert.equal(home.data.entryAction, '');
+
+    prepare.mock.mockImplementation(async () => {});
+    quota.mock.mockImplementation(() => true);
+    const navigate = wx.navigateTo;
+    wx.navigateTo = ({ fail }) => fail(new Error('navigation'));
+    await home.startPractice();
+    assert.match(notices.at(-1), /再试/);
+    assert.equal(home.data.entryAction, '');
+    wx.navigateTo = navigate;
+    await home.startPractice();
+    assert.equal(links.length, 1);
+});
+
+test('低样本和全对时只列事实；达到门槛后展开失误占比最高的题型', t => {
+    device();
+    const report = loadPage('../pages/report/report');
+    const data = t.mock.method(store, 'weeklySummary', () => week({}));
+    report.refresh();
+    assert.deepEqual(report.data.items, []);
+    assert.equal(report.data.focusKey, '');
+    data.mock.mockImplementation(() => week({ bracket: { seen: 2, right: 0 }, addsub: { seen: 12, right: 12 } }));
+    report.refresh();
+    assert.equal(report.data.items.length, 2);
+    assert.equal(report.data.focusKey, '');
+    data.mock.mockImplementation(() => week({ bracket: { seen: 3, right: 1 }, muldiv: { seen: 20, right: 17 } }));
+    report.refresh();
+    assert.equal(report.data.focusKey, 'bracket');
+    assert.equal(report.data.expandedKey, 'bracket');
+    report.toggleTopic(event({ key: 'muldiv' }));
+    report.refresh();
+    assert.equal(report.data.expandedKey, 'muldiv');
+});
+
+test('报告中四类专项传入实际题库，纸面预览与两张导出标题沿用对应专项', async t => {
+    const { links } = device();
+    const report = loadPage('../pages/report/report');
+    const print = loadPage('../pages/print/print');
+    t.mock.method(backup, 'prepareToday', async () => {});
+    t.mock.method(store, 'canStartAnotherGroup', () => true);
+    for (const [topic, level, expected] of [
+        ['addsub', 'addsub', /^\d+ [−+] \d+$/],
+        ['muldiv', 'muldiv', /^\d+ [×÷] \d+$/],
+        ['order', 'mixed', /^\d+ [×÷+−] \d+ [×÷+−] \d+$/],
+        ['bracket', 'mixed', /\(.+\)/],
+    ]) {
+        const difficulty = topic === 'bracket' ? 'hard' : 'medium';
+        await report.startTopic(event({ key: topic }));
+        assert.deepEqual(Object.fromEntries(links.at(-1).searchParams), { level, size: '5', topic, difficulty });
+        await report.printTopic(event({ key: topic }));
+        print.onLoad(Object.fromEntries(links.at(-1).searchParams));
+        assert.equal(print.data.questions.length, 12);
+        assert.ok(print.data.questions.every(q => expected.test(q.text)), topic);
+        assert.match(print.data.scopeLabel, /专项$/);
+        for (const kind of ['questions', 'answers']) {
+            const texts = [];
+            const ctx = new Proxy({ fillText: value => texts.push(value), measureText: () => ({ width: 50 }) },
+                { get: (target, key) => target[key] || (() => {}) });
+            print.draw(ctx, 794, 1123, kind);
+            assert.ok(texts.some(text => text.includes(print.data.scopeLabel)), kind);
+        }
+    }
+    print.onLoad({});
+    assert.equal(print.data.scopeLabel, '综合');
+    assert.equal(print.data.questions.length, 12);
+    assert.equal(print.data.difficultyLabel, '中等');
+});

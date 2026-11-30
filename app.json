@@ -1,0 +1,34 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/practice/practice",
+    "pages/diagnosis/diagnosis",
+    "pages/report/report",
+    "pages/print/print",
+    "pages/mine/mine",
+    "pages/leaderboard/leaderboard",
+    "pages/consent/consent"
+  ],
+  "window": {
+    "navigationBarTitleText": "圈圈口算",
+    "navigationBarBackgroundColor": "#FFFAF0",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFFAF0",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8A7C6C",
+    "selectedColor": "#2D2A26",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "练习" },
+      { "pagePath": "pages/report/report", "text": "报告" },
+      { "pagePath": "pages/mine/mine", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,16 @@
+<view class="sq-card">
+    <text class="sq-label">下面这个算式，先算哪一块？</text>
+    <view class="sq-expr"><text>{{question.expr}}</text></view>
+    <view class="sq-options">
+        <view
+            wx:for="{{question.options}}"
+            wx:key="key"
+            class="sq-option {{selectedKey == item.key ? 'sq-option-on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onSelect"
+        >
+            <text>{{item.text}}</text>
+            <text wx:if="{{selectedKey == item.key}}" class="sq-check">✓</text>
+        </view>
+    </view>
+</view>

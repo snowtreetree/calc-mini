@@ -1,0 +1,26 @@
+<view class="ecd-mask {{visible ? 'ecd-on' : ''}}" catchtap="noop">
+    <view class="ecd-dialog {{visible ? 'ecd-on' : ''}}" catchtap="noop">
+        <!-- 小熊从卡片顶端正中探头，水汪汪地挽留；不裁切，耳朵完整露出 -->
+        <view class="ecd-buddy"><animal-buddy type="bear" mood="plead" size="{{132}}" /></view>
+        <view class="ecd-spark ecd-spark-l"></view>
+        <view class="ecd-spark ecd-spark-r"></view>
+
+        <text class="ecd-kicker">小熊小声说</text>
+        <text class="ecd-title">这就要走啦？</text>
+
+        <view class="ecd-bubble">
+            <text class="ecd-bubble-text">这题还没算完呢，答案我不记啦～</text>
+        </view>
+
+        <view class="ecd-safe">
+            <view class="ecd-flower"></view>
+            <text wx:if="{{flowerTotal}}" class="ecd-safe-text">今天收好的 {{flowerTotal}} 朵小红花，都还在哦</text>
+            <text wx:else class="ecd-safe-text">攒到的小红花，我帮你收得好好的</text>
+        </view>
+
+        <view class="ecd-actions">
+            <view class="ecd-btn ecd-btn-ghost" bindtap="onEnd">先走啦</view>
+            <view class="ecd-btn ecd-btn-main" bindtap="onContinue">再玩一会儿</view>
+        </view>
+    </view>
+</view>

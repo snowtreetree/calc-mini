@@ -1,0 +1,36 @@
+.dg-page { padding-bottom: 80rpx; }
+.dg-title { display: block; font-size: 44rpx; font-weight: 700; }
+.dg-step { display: block; margin-top: 8rpx; font-size: 28rpx; color: #8A7C6C; }
+
+.dg-feedback { margin-top: 40rpx; padding-right: 140rpx; background: #FFEDE8; border-color: #FFD8D0; }
+.dg-buddy { position: absolute; top: -40rpx; right: 24rpx; }
+.dg-kicker { display: block; font-size: 26rpx; color: #C4566C; }
+.dg-lead { display: block; margin-top: 12rpx; font-size: 34rpx; font-weight: 700; color: #2D2A26; }
+.dg-hint { display: block; margin-top: 12rpx; font-size: 28rpx; color: #5C5147; }
+
+.dg-rule {
+    margin-top: 24rpx;
+    padding: 28rpx 32rpx;
+    border-radius: 32rpx;
+    background: #E8F4FB;
+}
+.dg-rule-label { display: block; font-size: 26rpx; color: #245C7C; }
+.dg-rule-text { display: block; margin-top: 8rpx; font-size: 34rpx; font-weight: 700; color: #245C7C; }
+
+.dg-expr {
+    display: flex; flex-wrap: wrap; align-items: center;
+    margin-top: 20rpx;
+    font-family: "DIN Alternate", "Inter", sans-serif;
+    font-size: 64rpx; font-weight: 700;
+    color: #2D2A26;
+}
+.dg-seg { white-space: pre; }
+.dg-seg-focus {
+    padding: 4rpx 14rpx;
+    border: 3rpx solid #6BB6E0;
+    border-radius: 16rpx;
+    background: #D6ECFA;
+    color: #245C7C;
+}
+
+.dg-try { margin-top: 48rpx; }

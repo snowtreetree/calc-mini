@@ -1,0 +1,13 @@
+<view class="mb-list">
+    <view class="mb-row" wx:for="{{items}}" wx:key="key">
+        <text class="mb-label">{{item.label}}</text>
+        <view class="mb-track">
+            <view class="mb-fill mb-{{item.color}}" style="width:{{item.percent}}%;"></view>
+        </view>
+    </view>
+    <view class="mb-legend">
+        <text class="mb-dot mb-green"></text><text class="mb-legend-text">已经稳了</text>
+        <text class="mb-dot mb-yellow"></text><text class="mb-legend-text">还在练</text>
+        <text class="mb-dot mb-coral"></text><text class="mb-legend-text">多练几次</text>
+    </view>
+</view>

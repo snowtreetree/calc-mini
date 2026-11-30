@@ -1,0 +1,11 @@
+<view class="tb-bar">
+    <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="tb-item {{current == item.key ? 'tb-item-on' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onTap"
+    >
+        <text>{{item.label}}</text>
+    </view>
+</view>

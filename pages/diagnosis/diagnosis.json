@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "再看一眼",
+  "usingComponents": {
+    "animal-buddy": "../../components/animal-buddy/animal-buddy",
+    "nav-back": "../../components/nav-back/nav-back"
+  }
+}

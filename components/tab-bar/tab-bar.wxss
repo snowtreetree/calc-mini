@@ -1,0 +1,24 @@
+.tb-bar {
+    position: fixed;
+    left: 48rpx; right: 48rpx; bottom: 28rpx;
+    display: flex;
+    height: 92rpx;
+    padding: 8rpx;
+    align-items: center;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 92rpx;
+    background: #FFFFFF;
+    box-shadow: 0 8rpx 32rpx rgba(217, 184, 115, .18);
+    z-index: 20;
+}
+.tb-item {
+    display: flex;
+    flex: 1;
+    height: 76rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 76rpx;
+    color: #8A7C6C;
+    font-size: 28rpx;
+}
+.tb-item-on { background: #FFC857; color: #2D2A26; font-weight: 700; }

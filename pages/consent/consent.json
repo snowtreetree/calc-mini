@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "请家长确认",
+  "usingComponents": {
+    "nav-back": "../../components/nav-back/nav-back"
+  }
+}

@@ -1,0 +1,97 @@
+.mn-page { padding-bottom: 180rpx; }
+.mn-head { display: flex; align-items: center; margin-top: 24rpx; }
+.mn-avatar {
+    width: 128rpx; height: 128rpx;
+    flex-shrink: 0;
+    border: 4rpx solid #FFC857;
+    border-radius: 50%;
+    background: #FFFAF0;
+}
+.mn-head-text { display: flex; flex: 1; flex-direction: column; margin-left: 28rpx; }
+.mn-name { font-size: 40rpx; font-weight: 700; }
+.mn-sub { margin-top: 8rpx; font-size: 26rpx; color: #8A7C6C; }
+.mn-edit {
+    padding: 12rpx 24rpx;
+    border-radius: 60rpx;
+    background: #FFF3D6;
+    font-size: 26rpx;
+    color: #5C5147;
+    transition: transform 220ms cubic-bezier(.34, 1.42, .64, 1), background-color 220ms ease;
+}
+.mn-flower { margin: 32rpx 0 8rpx; }
+/* ---------- 家长填写区 ---------- */
+.mn-editor {
+    margin-top: 28rpx;
+    animation: wbPopIn 320ms cubic-bezier(.34, 1.5, .64, 1) both;
+}
+.mn-editor-tip { display: block; margin-top: 12rpx; font-size: 26rpx; color: #8A7C6C; }
+.mn-avatar-pick {
+    display: flex;
+    width: 220rpx;
+    margin: 28rpx auto 0;
+    padding: 0;
+    flex-direction: column;
+    align-items: center;
+    background: transparent;
+    line-height: 1.4;
+    font-size: 26rpx;
+}
+.mn-avatar-pick::after { border: none; }
+.mn-avatar-preview {
+    width: 140rpx; height: 140rpx;
+    border: 4rpx solid #FFC857;
+    border-radius: 50%;
+    background: #FFFAF0;
+}
+.mn-avatar-pick-text { margin-top: 12rpx; font-size: 26rpx; color: #5C5147; }
+.mn-field-label { display: block; margin-top: 28rpx; font-size: 26rpx; color: #8A7C6C; }
+.mn-nick-input {
+    height: 88rpx;
+    margin-top: 12rpx;
+    padding: 0 24rpx;
+    border: 2rpx solid #E7D3A8;
+    border-radius: 24rpx;
+    background: #FFFDF7;
+    font-size: 30rpx;
+    color: #2D2A26;
+}
+.mn-guard { display: flex; margin-top: 28rpx; align-items: flex-start; }
+.mn-guard-box {
+    display: flex;
+    width: 40rpx; height: 40rpx;
+    margin-right: 16rpx;
+    flex-shrink: 0;
+    align-items: center; justify-content: center;
+    border: 2rpx solid #E7D3A8;
+    border-radius: 12rpx;
+    background: #FFFFFF;
+    font-size: 26rpx;
+    color: #FFFFFF;
+    transition: background-color 220ms ease, border-color 220ms ease;
+}
+.mn-guard-on { border-color: #7BB661; background: #7BB661; }
+.mn-guard-text { flex: 1; font-size: 26rpx; color: #5C5147; }
+.mn-editor-actions { margin-top: 32rpx; }
+.mn-clear { display: block; margin-top: 28rpx; text-align: center; font-size: 26rpx; color: #C4566C; }
+
+/* ---------- 列表 ---------- */
+.mn-group { padding: 8rpx 32rpx; }
+.mn-row {
+    display: flex;
+    height: 104rpx;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2rpx solid #F7EFDC;
+    font-size: 30rpx;
+    color: #2D2A26;
+}
+.mn-row:last-child { border-bottom: none; }
+.mn-arrow { font-size: 40rpx; color: #C6BA9F; }
+.mn-danger { color: #C4566C; }
+
+.mn-privacy { margin-top: 24rpx; }
+
+@media (prefers-reduced-motion: reduce) {
+    .mn-editor { animation: none; }
+    .mn-edit, .mn-guard-box { transition: none; }
+}

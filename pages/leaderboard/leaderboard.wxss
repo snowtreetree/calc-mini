@@ -1,0 +1,79 @@
+.lb-page { padding-bottom: 80rpx; }
+.lb-top { display: flex; align-items: center; justify-content: space-between; }
+.lb-title { font-size: 44rpx; font-weight: 700; }
+.lb-pill {
+    padding: 10rpx 24rpx;
+    border-radius: 40rpx;
+    background: #FFE9EC;
+    font-size: 26rpx;
+    color: #C4566C;
+}
+.lb-sub { display: block; margin-top: 10rpx; font-size: 28rpx; color: #8A7C6C; }
+
+.lb-state { margin-top: 40rpx; text-align: center; }
+.lb-pending { margin-top: 40rpx; text-align: center; }
+.lb-pending-buddy {
+    display: inline-block;
+    margin-bottom: 16rpx;
+    animation: wbPopIn 360ms cubic-bezier(.34, 1.5, .64, 1) both;
+}
+.lb-me { display: block; margin-top: 24rpx; font-size: 28rpx; color: #5C5147; }
+.lb-retry { margin-top: 32rpx; }
+
+/* ---------- 真实周榜列表 ---------- */
+.lb-list {
+    margin-top: 36rpx;
+    padding: 8rpx 24rpx;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 40rpx;
+    background: #FFFFFF;
+    box-shadow: 0 8rpx 32rpx rgba(217, 184, 115, .14);
+    animation: wbFadeUp 280ms cubic-bezier(.22, .8, .3, 1) both;
+}
+.lb-row {
+    display: flex;
+    height: 112rpx;
+    align-items: center;
+    border-bottom: 2rpx solid #F7EFDC;
+}
+.lb-row:last-child { border-bottom: none; }
+.lb-row-me { background: #FFFCF3; border-radius: 24rpx; }
+.lb-rank {
+    width: 56rpx;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 30rpx;
+    font-weight: 700;
+    color: #8A7C6C;
+}
+.lb-row:nth-child(1) .lb-rank { color: #E8A33D; }
+.lb-row:nth-child(2) .lb-rank { color: #B08A6A; }
+.lb-row:nth-child(3) .lb-rank { color: #9BB18A; }
+.lb-avatar {
+    width: 72rpx; height: 72rpx;
+    margin-left: 8rpx;
+    flex-shrink: 0;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 50%;
+    background: #FFFAF0;
+}
+.lb-avatar-buddy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: wbPopIn 320ms cubic-bezier(.34, 1.5, .64, 1) both;
+}
+.lb-name {
+    flex: 1;
+    margin-left: 20rpx;
+    font-size: 30rpx;
+    color: #2D2A26;
+}
+.lb-row-me .lb-name { font-weight: 700; }
+.lb-flowers { font-size: 28rpx; font-weight: 700; color: #C4566C; }
+.lb-me-card { margin-top: 24rpx; }
+
+.lb-rules { margin-top: 24rpx; }
+.lb-rule { display: flex; margin-top: 16rpx; font-size: 28rpx; color: #5C5147; }
+.lb-dot { margin-right: 12rpx; color: #FFC857; }
+.lb-main { margin-top: 48rpx; }

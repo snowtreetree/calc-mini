@@ -1,0 +1,6 @@
+<view class="nb-bar">
+    <view class="nb-btn" hover-class="nb-btn-hover" hover-stay-time="80" bindtap="onTap">
+        <text class="nb-chevron">‹</text><text class="nb-label">{{label}}</text>
+    </view>
+    <text wx:if="{{hint}}" class="nb-hint">{{hint}}</text>
+</view>

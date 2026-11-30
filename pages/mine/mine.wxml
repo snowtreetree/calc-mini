@@ -1,0 +1,82 @@
+<view class="page mn-page">
+    <!-- 顶部资料：家长填的昵称和头像，未设置时显示默认小动物头像 -->
+    <view class="mn-head">
+        <image class="mn-avatar" src="{{avatar}}" mode="aspectFill" />
+        <view class="mn-head-text">
+            <text class="mn-name">{{displayName}}</text>
+            <text class="mn-sub">{{appName}} · 每次一组 · 不计时</text>
+        </view>
+        <view class="mn-edit" bindtap="openEditor">{{hasProfile ? '修改' : '设置'}}</view>
+    </view>
+
+    <!-- 家长填写区：默认收起，点「设置 / 修改」才展开 -->
+    <view wx:if="{{editing}}" class="card mn-editor">
+        <text class="card-title">请家长来设置</text>
+        <text class="mn-editor-tip">昵称和头像会保存在云端，只有你同意上榜才出现在周榜里。推荐用小动物头像，不用真实照片。</text>
+
+        <button class="mn-avatar-pick" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+            <image class="mn-avatar-preview" src="{{draftAvatar}}" mode="aspectFill" />
+            <text class="mn-avatar-pick-text">点这里换头像</text>
+        </button>
+
+        <text class="mn-field-label">昵称</text>
+        <input
+            class="mn-nick-input"
+            type="nickname"
+            value="{{draftNickname}}"
+            placeholder="可选微信昵称，也可自己填写"
+            maxlength="12"
+            bindinput="onNickInput"
+            bindblur="onNickBlur"
+        />
+
+        <view class="mn-guard" bindtap="toggleGuard">
+            <view class="mn-guard-box {{guardAgreed ? 'mn-guard-on' : ''}}">{{guardAgreed ? '✓' : ''}}</view>
+            <text class="mn-guard-text">我是家长 / 监护人，同意将所填的昵称和头像存到当前微信账号</text>
+        </view>
+
+        <view class="mn-editor-actions">
+            <view class="btn-primary {{guardAgreed && !saving ? '' : 'disabled'}}" bindtap="save">{{saving ? '保存中…' : '保存'}}</view>
+            <view class="btn-secondary" bindtap="closeEditor">先不设置</view>
+        </view>
+        <text wx:if="{{hasProfile}}" class="mn-clear" bindtap="clearProfile">清除头像和昵称</text>
+    </view>
+
+    <view class="card mn-group">
+        <view class="mn-row" bindtap="openBackup">
+            <text>{{backupEnabled ? '账号存档' : '开启账号存档'}}</text><text>{{backupStatus}} ›</text>
+        </view>
+        <view wx:if="{{profilePending}}" class="mn-row" bindtap="retryProfile">
+            <text>昵称和头像暂存本机</text><text>重试 ›</text>
+        </view>
+    </view>
+    <view class="mn-flower"><flower-capsule count="{{flowerTotal}}" tappable="{{false}}" /></view>
+    <view class="card mn-group">
+        <view class="mn-row" bindtap="goLeaderboard">
+            <text>小红花冠军榜</text><text class="mn-arrow">›</text>
+        </view>
+        <view class="mn-row" bindtap="goConsent">
+            <text>排行榜设置 / 家长授权</text><text class="mn-arrow">›</text>
+        </view>
+        <view class="mn-row" wx:if="{{granted}}" bindtap="revoke">
+            <text class="mn-danger">退出排行榜并撤回授权</text><text class="mn-arrow">›</text>
+        </view>
+        <view class="mn-row" wx:if="{{withdrawalPending}}" bindtap="withdraw">
+            <text>等待账号确认退出周榜</text><text>重试 ›</text>
+        </view>
+    </view>
+
+    <view class="card mn-group">
+        <view class="mn-row" bindtap="goPrint">
+            <text>导出题纸与答案页（2 张）</text><text class="mn-arrow">›</text>
+        </view>
+        <view class="mn-row" bindtap="clearData">
+            <text class="mn-danger">清空练习记录</text><text class="mn-arrow">›</text>
+        </view>
+    </view>
+
+    <view class="card mn-privacy">
+        <text class="card-title">隐私说明</text>
+        <text class="card-sub">{{privacy}}</text>
+    </view>
+</view>

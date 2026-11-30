@@ -1,0 +1,37 @@
+<view class="page dg-page anim-page-in">
+    <nav-back label="返回练习" bind:back="onBack" />
+    <text class="dg-title">慢慢来，再看一眼</text>
+    <text class="dg-step">{{stepText}}</text>
+
+    <!-- 小提示：只给方向，不给最终答案 -->
+    <view class="card dg-feedback">
+        <view class="dg-buddy"><animal-buddy type="fox" size="{{96}}" /></view>
+        <text class="dg-kicker">小提示</text>
+        <text class="dg-lead">{{lead}}</text>
+        <text class="dg-hint">{{hint}}</text>
+    </view>
+
+    <view class="dg-rule">
+        <text class="dg-rule-label">记住这句话</text>
+        <text class="dg-rule-text">{{rule}}</text>
+    </view>
+
+    <!-- 原式回看：蓝色描边高亮「该先算的那一块」 -->
+    <view class="card">
+        <text class="card-title">原式再看一次</text>
+        <view class="dg-expr">
+            <block wx:if="{{segments.length > 0}}">
+                <text
+                    wx:for="{{segments}}"
+                    wx:key="index"
+                    class="dg-seg {{item.focus ? 'dg-seg-focus' : ''}}"
+                >{{item.text}}</text>
+            </block>
+            <text wx:else class="dg-seg">{{expr}}</text>
+        </view>
+    </view>
+
+    <view class="btn-primary dg-try" bindtap="onBack">我再试这道题</view>
+    <view wx:if="{{canTryVariant}}" class="btn-secondary" bindtap="onVariant">换一道同类题</view>
+    <text class="footnote">错了不扣分，也不会告诉别人</text>
+</view>

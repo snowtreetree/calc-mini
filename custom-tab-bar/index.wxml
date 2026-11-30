@@ -1,0 +1,13 @@
+<view class="wtb-bar">
+    <!-- 滑块在文字下方，切换时带一点回弹 -->
+    <view class="wtb-pill" style="transform:translateX({{pillIndex * 100}}%);"></view>
+    <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="wtb-item {{current == item.key ? 'wtb-item-on' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onTap"
+    >
+        <text class="wtb-label">{{item.label}}</text>
+    </view>
+</view>

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "小红花冠军榜",
+  "usingComponents": {
+    "nav-back": "../../components/nav-back/nav-back",
+    "animal-buddy": "../../components/animal-buddy/animal-buddy"
+  }
+}

@@ -1,0 +1,59 @@
+<view class="page paper-grid lb-page anim-page-in">
+    <nav-back bind:back="goBack" />
+    <view class="lb-top">
+        <text class="lb-title">小红花冠军榜</text>
+        <text class="lb-pill">本周 {{weekFlowers}} 朵</text>
+    </view>
+    <text class="lb-sub">这一周，大家攒到的小红花 · 每周一重新开始</text>
+
+    <view wx:if="{{loading}}" class="card lb-state">
+        <text class="card-title">正在数小红花…</text>
+        <text class="card-sub">稍等一下下</text>
+    </view>
+
+    <view wx:elif="{{!cloudOk}}" class="card lb-pending">
+        <view class="lb-pending-buddy"><animal-buddy type="bear" mood="wave" size="{{112}}" /></view>
+        <text class="card-title">先自己慢慢练</text>
+        <text class="card-sub">{{cloudMessage}}</text>
+        <text class="lb-me">{{displayName}} · {{myRankText}}</text>
+        <view class="btn-secondary lb-retry" bindtap="retry">再试一次</view>
+    </view>
+
+    <block wx:else>
+        <view wx:if="{{list.length}}" class="lb-list">
+            <view
+                wx:for="{{list}}"
+                wx:key="rank"
+                class="lb-row {{item.isMe ? 'lb-row-me' : ''}}"
+            >
+                <text class="lb-rank">{{item.rank}}</text>
+                <image wx:if="{{item.avatarUrl}}" class="lb-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+                <view wx:else class="lb-avatar lb-avatar-buddy"><animal-buddy type="owl" size="{{64}}" /></view>
+                <text class="lb-name">{{item.name}}</text>
+                <text class="lb-flowers">{{item.flowersText}}</text>
+            </view>
+        </view>
+
+        <view wx:else class="card lb-pending">
+            <view class="lb-pending-buddy"><animal-buddy type="owl" size="{{112}}" /></view>
+            <text class="card-title">这周还没人上榜</text>
+            <text class="card-sub">先练一组，小红花就会出现在榜上啦</text>
+        </view>
+
+        <view class="card lb-me-card">
+            <text class="card-title">{{displayName}}</text>
+            <text class="card-sub">{{myRankText}}</text>
+        </view>
+    </block>
+
+    <view class="card lb-rules">
+        <text class="card-title">榜单里有什么</text>
+        <view class="lb-rule" wx:for="{{rules}}" wx:key="*this">
+            <text class="lb-dot">·</text><text>{{item}}</text>
+        </view>
+    </view>
+
+    <view class="btn-primary lb-main" bindtap="goHome">回去练一组</view>
+    <view class="btn-secondary" bindtap="goConsent">改一改上榜设置</view>
+    <text class="footnote">不想上榜？在「我的」里随时可以退出</text>
+</view>

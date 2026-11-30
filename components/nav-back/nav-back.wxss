@@ -1,0 +1,26 @@
+.nb-bar {
+    display: flex;
+    width: 100%;
+    min-height: 72rpx;
+    align-items: center;
+    justify-content: space-between;
+}
+.nb-btn {
+    display: inline-flex;
+    height: 64rpx;
+    padding: 0 24rpx 0 12rpx;
+    align-items: center;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 64rpx;
+    background: #FFFFFF;
+    transition: transform 220ms cubic-bezier(.34, 1.42, .64, 1),
+                background-color 200ms ease;
+}
+.nb-btn-hover { transform: scale(.94); background: #FFF3D6; }
+.nb-chevron { margin-right: 8rpx; font-size: 46rpx; line-height: 1; color: #5C5147; }
+.nb-label { font-size: 28rpx; color: #5C5147; }
+.nb-hint { font-size: 28rpx; font-weight: 700; color: #5C5147; }
+
+@media (prefers-reduced-motion: reduce) {
+    .nb-btn { transition: none; }
+}

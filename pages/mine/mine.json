@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "我的",
+  "usingComponents": {
+    "flower-capsule": "../../components/flower-capsule/flower-capsule"
+  }
+}

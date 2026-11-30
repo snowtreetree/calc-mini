@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "今天的练习",
+  "usingComponents": {
+    "animal-buddy": "../../components/animal-buddy/animal-buddy",
+    "step-question": "../../components/step-question/step-question",
+    "number-pad": "../../components/number-pad/number-pad",
+    "end-confirm-dialog": "../../components/end-confirm-dialog/end-confirm-dialog",
+    "nav-back": "../../components/nav-back/nav-back"
+  }
+}

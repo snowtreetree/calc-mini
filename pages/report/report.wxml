@@ -1,0 +1,53 @@
+<view class="page rp-page">
+    <view class="rp-header"><text class="rp-title">近 7 天</text><text class="rp-range">{{weekRange}}</text></view>
+
+    <view class="card rp-overview">
+        <view class="rp-buddy"><animal-buddy type="bear" size="{{72}}" /></view>
+        <text class="rp-line">{{todayLine}}</text>
+        <text class="rp-sub">{{todaySub}}</text>
+        <view class="rp-history">
+            <text class="rp-history-label">近 7 天共完成 {{total}} 题</text>
+            <view class="rp-days">
+                <view wx:for="{{days}}" wx:key="key" class="rp-day">
+                    <text class="rp-count">{{item.questions}}</text>
+                    <view class="rp-track"><view wx:if="{{item.questions}}" class="rp-bar" style="height:{{item.height}}rpx"></view></view>
+                    <text class="rp-date">{{item.label}}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+
+    <view wx:if="{{notice.hasNotice}}" class="card rp-notice">
+        <text class="card-title">今天的首次作答</text>
+        <text class="rp-notice-title">{{notice.title}}</text><text class="rp-notice-text">{{notice.text}}</text>
+    </view>
+
+    <view class="card rp-topics">
+        <text class="card-title">各题型练得怎么样</text>
+        <block wx:if="{{items.length}}">
+            <text class="rp-caption">这台设备近 7 天的首次作答 · 点题型可练习或打印</text>
+            <view wx:for="{{items}}" wx:key="key" class="rp-topic">
+                <button class="rp-topic-toggle" data-key="{{item.key}}" bindtap="toggleTopic" disabled="{{!!entryAction}}">
+                    <view class="rp-topic-info">
+                        <text class="rp-topic-label">{{item.label}}</text>
+                        <text wx:if="{{focusKey == item.key}}" class="rp-focus">可以再练练</text>
+                        <text class="rp-result">{{item.seen}} 题中 {{item.right}} 题一次做对</text>
+                    </view>
+                    <text class="rp-toggle-text">{{expandedKey == item.key ? '收起' : '展开'}}</text>
+                </button>
+                <view wx:if="{{expandedKey == item.key}}" class="rp-detail">
+                    <text class="rp-kicker">陪练时可以问</text>
+                    <text class="rp-quote">「{{item.talk}}」</text>
+                    <view class="rp-actions">
+                        <button data-key="{{item.key}}" bindtap="startTopic" disabled="{{!!entryAction}}">{{entryAction == 'start' ? '正在准备…' : '练 5 道同类题'}}</button>
+                        <button data-key="{{item.key}}" bindtap="printTopic" disabled="{{!!entryAction}}">打印同类题</button>
+                    </view>
+                </view>
+            </view>
+        </block>
+        <block wx:else>
+            <text class="rp-caption">{{total ? '近 7 天有完成题数，这台设备还没有同期的题型明细。' : '在这台设备上提交第一题后，就能看到练过的题型。'}}</text>
+            <button class="rp-empty-action" bindtap="goPractice">去选一组练习</button>
+        </block>
+    </view>
+</view>

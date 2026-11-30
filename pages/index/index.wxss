@@ -1,0 +1,148 @@
+/* 首页 v4：压缩到首屏可完成全部选择，主按钮固定在自定义底栏上方 */
+.idx-page { padding-bottom: 340rpx; }
+.idx-page .section-label { margin: 24rpx 0 12rpx; }
+
+.idx-toolbar { display: flex; align-items: center; justify-content: space-between; }
+.idx-print {
+    display: flex;
+    height: 60rpx;
+    padding: 0 24rpx;
+    align-items: center;
+    border: 2rpx solid #E7D3A8;
+    border-radius: 60rpx;
+    background: #FFFFFF;
+    font-size: 26rpx;
+    color: #5C5147;
+}
+
+/* 问候压成两行，猫头鹰缩小贴在右侧 */
+.idx-hero { position: relative; margin: 24rpx 0 4rpx; padding-right: 110rpx; }
+.idx-hero-buddy { position: absolute; top: -6rpx; right: 0; }
+.idx-hello { display: block; font-size: 46rpx; font-weight: 700; line-height: 1.25; color: #2D2A26; }
+.idx-slogan { display: block; margin-top: 6rpx; font-size: 25rpx; color: #8A7C6C; }
+
+/* ---------- 内容范围：一行三张紧凑卡 ---------- */
+.idx-levels { display: flex; }
+.idx-level {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 190rpx;
+    margin-right: 14rpx;
+    padding: 16rpx 8rpx 14rpx;
+    flex-direction: column;
+    align-items: center;
+    border: 3rpx solid #F5E5BD;
+    border-radius: 28rpx;
+    background: #FFFFFF;
+}
+.idx-level:last-child { margin-right: 0; }
+.idx-level-on { border-color: #FFC857; background: #FFFCF3; }
+.idx-ops { display: flex; flex-wrap: wrap; width: 92rpx; justify-content: center; }
+.idx-op {
+    display: flex;
+    width: 40rpx; height: 40rpx;
+    margin: 3rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12rpx;
+    background: #F7F2E7;
+    color: #C6BA9F;
+    font-size: 24rpx;
+    font-weight: 700;
+}
+.idx-op-on { background: #FFC857; color: #2D2A26; }
+.idx-level-title { margin-top: 10rpx; font-size: 28rpx; font-weight: 700; color: #2D2A26; }
+.idx-level-desc { margin-top: 4rpx; font-size: 22rpx; color: #8A7C6C; text-align: center; }
+.idx-check { position: absolute; top: 4rpx; right: 10rpx; font-size: 26rpx; color: #7BB661; }
+
+/* ---------- 难度：一行三段 + 一句教研说明 ---------- */
+.idx-diffs { display: flex; }
+.idx-diff {
+    display: flex;
+    flex: 1;
+    height: 82rpx;
+    margin-right: 14rpx;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 24rpx;
+    background: #FFFFFF;
+}
+.idx-diff:last-child { margin-right: 0; }
+.idx-diff-on { border-color: #FFC857; background: #FFF3D6; }
+.idx-diff-title { font-size: 28rpx; font-weight: 700; color: #2D2A26; }
+.idx-dots { display: flex; margin-top: 6rpx; }
+.idx-dot { width: 10rpx; height: 10rpx; margin: 0 3rpx; border-radius: 50%; background: #FFC857; }
+.idx-diff-on .idx-dot { background: #FF8C7A; }
+.idx-diff-note { display: block; margin-top: 12rpx; font-size: 24rpx; color: #8A7C6C; }
+
+/* ---------- 题量 ---------- */
+.idx-sizes { display: flex; }
+.idx-size {
+    display: flex;
+    flex: 1;
+    height: 80rpx;
+    margin-right: 16rpx;
+    align-items: center;
+    justify-content: center;
+    border: 2rpx solid #F5E5BD;
+    border-radius: 28rpx;
+    background: #FFFFFF;
+    font-size: 30rpx;
+    color: #5C5147;
+}
+.idx-size:last-child { margin-right: 0; }
+.idx-size-on { border-color: #FFC857; background: #FFC857; color: #2D2A26; font-weight: 700; }
+.idx-size-hint { display: block; margin-top: 12rpx; font-size: 24rpx; color: #8A7C6C; }
+
+/* ---------- 固定主操作：bottom = tabbar(bottom 28 + height 92) + 16 间距 ---------- */
+.idx-dock {
+    position: fixed;
+    left: 0; right: 0; bottom: 136rpx;
+    padding: 24rpx 32rpx 4rpx;
+    background: linear-gradient(to bottom, rgba(255, 250, 240, 0), rgba(255, 250, 240, .94) 34%, #FFFAF0);
+    z-index: 10;
+}
+.idx-dock-sub {
+    display: block;
+    margin-top: 14rpx;
+    text-align: center;
+    font-size: 24rpx;
+    color: #8A7C6C;
+}
+
+/* ---------- 选中态：稍活泼的回弹，不做方向性位移 ---------- */
+@keyframes idxSizePop {
+    0%   { transform: scale(1); }
+    60%  { transform: scale(1.12); }
+    100% { transform: scale(1.05); }
+}
+.idx-level-on { transform: translateY(-3rpx) scale(1.02); box-shadow: 0 10rpx 24rpx rgba(217, 184, 115, .18); }
+.idx-diff-on { transform: scale(1.04); box-shadow: 0 6rpx 18rpx rgba(217, 184, 115, .2); }
+.idx-op-on { transform: scale(1.06); }
+.idx-size-on {
+    transform: scale(1.05);
+    box-shadow: 0 8rpx 20rpx rgba(217, 184, 115, .24);
+    animation: idxSizePop 360ms cubic-bezier(.34, 1.5, .64, 1) both;
+}
+.idx-check { animation: wbPop 340ms cubic-bezier(.34, 1.5, .64, 1) both; }
+
+.idx-resume {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8rpx;
+    margin: 24rpx 0 0;
+    padding: 14rpx 20rpx;
+    border: 2rpx solid #E7D3A8;
+    border-radius: 20rpx;
+    background: #FFFFFF;
+    font-size: 28rpx;
+    line-height: 1.5;
+    color: #2D2A26;
+}
+.idx-resume-detail { font-size: 24rpx; color: #5C5147; }
+.idx-start { margin: 0; }

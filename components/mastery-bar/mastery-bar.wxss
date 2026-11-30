@@ -1,0 +1,11 @@
+.mb-row { margin-bottom: 24rpx; }
+.mb-label { display: block; margin-bottom: 10rpx; font-size: 28rpx; color: #5C5147; }
+.mb-track { height: 24rpx; border-radius: 24rpx; background: #F7EFDC; overflow: hidden; }
+.mb-fill { height: 100%; border-radius: 24rpx; }
+.mb-yellow { background: #FFC857; }
+.mb-green { background: #7BB661; }
+.mb-coral { background: #FF8C7A; }
+.mb-legend { display: flex; align-items: center; margin-top: 8rpx; flex-wrap: wrap; }
+.mb-dot { width: 20rpx; height: 20rpx; margin-left: 20rpx; border-radius: 50%; }
+.mb-dot:first-child { margin-left: 0; }
+.mb-legend-text { margin-left: 8rpx; font-size: 24rpx; color: #8A7C6C; }
