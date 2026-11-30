@@ -8,6 +8,7 @@ const bank = require('../../utils/question-bank');
 const grader = require('../../utils/grader');
 const store = require('../../utils/store');
 const practice = require('../../utils/practice-session');
+const nav = require('../../utils/nav');
 
 const backup = require('../../utils/backup');
 
@@ -139,6 +140,7 @@ Page({
     },
 
     openFamilySettings() {
+        if (this._leaving) return;
         getApp().globalData.openProfileEditor = true;
         wx.switchTab({
             url: '/pages/mine/mine',
@@ -196,11 +198,12 @@ Page({
 
     async anotherGroup() {
         const session = currentSession();
-        if (!session || this.data.preparingGroup || !this.data.finished) return;
+        if (!session || this._leaving || this.data.preparingGroup || !this.data.finished) return;
         this.setData({ preparingGroup: true });
         await backup.prepareToday();
         if (session !== currentSession() || this._unloaded) return;
         this.setData({ preparingGroup: false });
+        if (this._leaving) return;
         if (!store.canStartAnotherGroup()) {
             this.setData({ canAnother: false });
             wx.showToast({ title: '今天已经练得够啦，明天再来', icon: 'none' });
@@ -217,9 +220,7 @@ Page({
     },
 
     finishPractice() {
-        disableBackGuard();
-        getApp().globalData.session = null;
-        wx.switchTab({ url: '/pages/index/index' });
+        this.leavePractice('finished');
     },
 
     askEnd() {
@@ -227,15 +228,38 @@ Page({
     },
 
     onEnd() {
+        this.leavePractice('ended');
+    },
+
+    onPause() {
+        this.leavePractice('active');
+    },
+
+    leavePractice(status) {
         const session = currentSession();
-        if (session && (session.index > 0 || backup.unfinished(session.group.id))) backup.checkpoint(session, 'ended');
+        if (!session || this._leaving) return;
+        this._leaving = true;
         disableBackGuard();
-        getApp().globalData.session = null;
-        this.setData({ showEndDialog: false });
-        wx.navigateBack();
+        const callbacks = {
+            success: () => {
+                if (status === 'active') backup.checkpoint(session, 'active');
+                if (status === 'ended' && (session.index > 0 || backup.unfinished(session.group.id))) {
+                    backup.checkpoint(session, 'ended');
+                }
+                if (status !== 'active' && currentSession() === session) getApp().globalData.session = null;
+            },
+            fail: () => {
+                this._leaving = false;
+                if (status !== 'finished') enableBackGuard();
+                wx.showToast({ title: '暂时没能返回，请再试一次', icon: 'none' });
+            },
+        };
+        if (status === 'finished') wx.switchTab({ ...callbacks, url: '/pages/index/index' });
+        else nav.backOrHome(callbacks);
     },
 
     onContinue() {
+        if (this._leaving) return;
         this.setData({ showEndDialog: false });
     },
 });

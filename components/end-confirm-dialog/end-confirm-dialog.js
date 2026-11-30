@@ -6,6 +6,7 @@ Component({
     },
     methods: {
         onEnd() { this.triggerEvent('end'); },
+        onPause() { this.triggerEvent('pause'); },
         onContinue() { this.triggerEvent('continue'); },
         noop() {},
     },

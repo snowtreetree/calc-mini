@@ -20,7 +20,7 @@
     <!-- 做题态 -->
     <block wx:else>
         <view class="pr-top">
-            <nav-back label="结束练习" hint="{{indexText}}" bind:back="askEnd" />
+            <nav-back label="离开练习" hint="{{indexText}}" bind:back="askEnd" />
         </view>
         <view class="pr-track"><view class="pr-fill" style="width:{{progress}}%;"></view></view>
 
@@ -71,6 +71,7 @@
         visible="{{showEndDialog}}"
         flowerTotal="{{flowerTotal}}"
         bind:end="onEnd"
+        bind:pause="onPause"
         bind:continue="onContinue"
     />
 </view>

@@ -139,6 +139,8 @@
 }
 .ecd-btn-ghost { border: 2rpx solid #E7D3A8; background: #FFFFFF; color: #8A7C6C; }
 .ecd-btn-main { background: #FFC857; color: #2D2A26; }
+.ecd-end { margin-top: 16rpx; background: transparent; color: #5C5147; font-size: 28rpx; }
+.ecd-end::after { border: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .ecd-mask, .ecd-dialog { transition: none; }

@@ -22,6 +22,14 @@ function freshModules() {
     return { backup: require('../utils/backup'), practice: require('../utils/practice-session') };
 }
 
+function page(file) {
+    let definition;
+    global.Page = options => { definition = options; };
+    delete require.cache[require.resolve(file)];
+    require(file);
+    return { ...definition, data: { ...definition.data }, setData(patch) { Object.assign(this.data, patch); } };
+}
+
 test('连续答错、换同类题、退出续练仍只占一个题位和一次首次作答', async t => {
     memoryStorage();
     t.mock.method(cloud, 'profile', async () => ({ ok: false, code: 'OFFLINE' }));
@@ -121,13 +129,6 @@ test('从做题、诊断返回到收工，昵称只通过“我的”里已有�
     wx.navigateTo = wx.switchTab = ({ url }) => routes.push(url);
     wx.navigateBack = () => routes.push('back');
     wx.showToast = ({ title }) => routes.push(title);
-    function page(file) {
-        let definition;
-        global.Page = options => { definition = options; };
-        delete require.cache[require.resolve(file)];
-        require(file);
-        return { ...definition, data: { ...definition.data }, setData(patch) { Object.assign(this.data, patch); } };
-    }
     const exercise = page('../pages/practice/practice');
     exercise.onLoad({ level: 'mixed', difficulty: 'hard', topic: 'bracket', size: '5' });
     exercise.onShow();
@@ -156,6 +157,12 @@ test('从做题、诊断返回到收工，昵称只通过“我的”里已有�
     }
     assert.equal(exercise.data.finished, true);
     assert.equal(exercise.data.offerNickname, true);
+    const switchTab = wx.switchTab;
+    wx.switchTab = ({ fail }) => fail();
+    exercise.finishPractice();
+    assert.equal(app.globalData.session.index, 5);
+    assert.equal(exercise.data.finished, true);
+    wx.switchTab = switchTab;
     exercise.openFamilySettings();
     assert.equal(routes.at(-1), '/pages/mine/mine');
     const mine = page('../pages/mine/mine');
@@ -259,5 +266,57 @@ test('旧组已用完整个简单乘法范围时，诊断保留原题重试', as
     assert.deepEqual(session.pendingDiagnosis.result.variants, []);
     practice.retry(session, true);
     assert.deepEqual(session.group.questions, original);
+    await backup.sync();
+});
+
+test('从第一题暂停也能当天续练；结束返回失败后仍能原位作答和重试', async t => {
+    memoryStorage();
+    t.mock.method(cloud, 'profile', async () => ({ ok: false, code: 'OFFLINE' }));
+    const { backup } = freshModules();
+    const app = { globalData: {} };
+    global.getApp = () => app;
+    let pages = 1;
+    global.getCurrentPages = () => Array(pages);
+    t.after(() => { delete global.getCurrentPages; });
+    const routes = [];
+    const notices = [];
+    wx.showToast = ({ title }) => notices.push(title);
+    wx.navigateBack = options => routes.push({ route: 'back', ...options });
+    wx.switchTab = options => routes.push(options);
+
+    const first = page('../pages/practice/practice');
+    first.onLoad({ level: 'addsub', size: '5' });
+    const session = app.globalData.session;
+    first.askEnd();
+    first.onPause();
+    first.onPause();
+    assert.equal(routes.length, 1);
+    assert.equal(routes[0].url, '/pages/index/index');
+    routes[0].success();
+    first.onUnload();
+    const saved = backup.unfinished(session.group.id);
+    assert.equal(saved.done, 0);
+    app.globalData.session = null;
+    pages = 2;
+    const resumed = page('../pages/practice/practice');
+    resumed.onLoad({ resume: saved.id });
+    assert.equal(resumed.data.question.expr, first.data.question.expr);
+    resumed.askEnd();
+    resumed.onEnd();
+    assert.equal(routes[1].route, 'back');
+    routes[1].fail();
+    assert.match(notices.at(-1), /暂时没能返回/);
+    assert.equal(backup.unfinished(saved.id).done, 0);
+    resumed.onContinue();
+    for (const key of String(resumed.data.question.answer)) resumed.onKey({ detail: { key } });
+    resumed.submit();
+    assert.equal(resumed.data.indexText, '2 / 5');
+    resumed.askEnd();
+    resumed.onEnd();
+    routes[2].success();
+    resumed.onUnload();
+    assert.equal(app.globalData.session, null);
+    assert.equal(backup.unfinished(saved.id), null);
+    assert.equal(store.getToday().flowers, 1);
     await backup.sync();
 });

@@ -1,12 +1,12 @@
 'use strict';
 
 /* 二级页返回：有上一页就退回，没有（直接打开 / 从别的入口进来）就回首页 */
-function backOrHome() {
+function backOrHome(callbacks = {}) {
     const pages = getCurrentPages();
     if (pages.length > 1) {
-        wx.navigateBack();
+        wx.navigateBack(callbacks);
     } else {
-        wx.switchTab({ url: '/pages/index/index' });
+        wx.switchTab({ ...callbacks, url: '/pages/index/index' });
     }
 }
 

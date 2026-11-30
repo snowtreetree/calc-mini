@@ -9,7 +9,7 @@
         <text class="ecd-title">这就要走啦？</text>
 
         <view class="ecd-bubble">
-            <text class="ecd-bubble-text">这题还没算完呢，答案我不记啦～</text>
+            <text class="ecd-bubble-text">想歇一会儿？点“稍后继续”，今天可以从首页接着做这道题。</text>
         </view>
 
         <view class="ecd-safe">
@@ -19,8 +19,9 @@
         </view>
 
         <view class="ecd-actions">
-            <view class="ecd-btn ecd-btn-ghost" bindtap="onEnd">先走啦</view>
-            <view class="ecd-btn ecd-btn-main" bindtap="onContinue">再玩一会儿</view>
+            <view class="ecd-btn ecd-btn-ghost" bindtap="onPause">稍后继续</view>
+            <view class="ecd-btn ecd-btn-main" bindtap="onContinue">继续做题</view>
         </view>
+        <button class="ecd-end" bindtap="onEnd">结束本组练习</button>
     </view>
 </view>
