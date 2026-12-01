@@ -1,6 +1,7 @@
 <view class="page pr-page">
     <!-- 一组完成态 -->
-    <block wx:if="{{finished}}">
+    <text wx:if="{{!ready}}" class="footnote">正在准备练习…</text>
+    <block wx:elif="{{finished}}">
         <view class="pr-finish">
             <view class="pr-finish-buddy"><animal-buddy type="bear" size="{{140}}" /></view>
             <text class="pr-finish-title">这一组练完啦</text>

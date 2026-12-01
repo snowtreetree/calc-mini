@@ -32,6 +32,7 @@ function disableBackGuard() {
 
 Page({
     data: {
+        ready: false,
         mode: 'step',
         question: null,
         indexText: '1 / 10',
@@ -51,36 +52,46 @@ Page({
         preparingGroup: false,
     },
 
-    onLoad(options) {
+    async onLoad(options = {}) {
+        await backup.prepareToday(getCurrentPages().length === 1);
+        if (this._unloaded) return;
+        const row = options.resume && backup.unfinished(options.resume === '1' ? undefined : options.resume);
+        if (options.resume && !row) {
+            wx.showToast({ title: '这组练习已结束', icon: 'none' });
+            wx.switchTab({ url: '/pages/index/index' });
+            return;
+        }
+        if (this.leaveIfDayComplete()) return;
         const level = options.level || CONFIG.defaultLevel;
         const requestedSize = Number(options.size);
         const size = CONFIG.groupSizes.includes(requestedSize) ? requestedSize : CONFIG.defaultGroupSize;
         const difficulty = options.difficulty || CONFIG.defaultDifficulty;
-        let session;
-        if (options.resume) {
-            const row = backup.unfinished(options.resume === '1' ? undefined : options.resume);
-            if (!row) {
-                wx.showToast({ title: '这组练习已结束', icon: 'none' });
-                wx.switchTab({ url: '/pages/index/index' });
-                return;
-            }
-            session = practice.resume(row, currentSession());
-        } else {
-            session = practice.start(bank.makeGroup(level, size, difficulty, options.topic));
-        }
-        getApp().globalData.session = session;
+        getApp().globalData.session = row ? practice.resume(row, currentSession())
+            : practice.start(bank.makeGroup(level, size, difficulty, options.topic));
+        this.setData({ ready: true });
         this.render();
         enableBackGuard();
     },
 
     onShow() {
-        if (!this.unsubscribe) this.unsubscribe = backup.subscribe(() => this.setData({ backupStatus: backup.status() }));
-        this.setData({ backupStatus: backup.status() });
+        if (!this.unsubscribe) this.unsubscribe = backup.subscribe(() => this.refreshStatus());
+        this.refreshStatus();
         const session = currentSession();
-        if (session && session.needRender) {
+        if (this.data.ready && session && session.needRender) {
             session.needRender = false;
             this.render();
         }
+    },
+
+    refreshStatus() {
+        this.setData({ backupStatus: backup.status(), canAnother: store.canStartAnotherGroup() });
+    },
+
+    leaveIfDayComplete() {
+        if (store.canStartAnotherGroup()) return false;
+        wx.showToast({ title: '今天已经练得够啦，明天再来', icon: 'none' });
+        wx.switchTab({ url: '/pages/index/index' });
+        return true;
     },
 
     onUnload() {
@@ -156,7 +167,7 @@ Page({
     submit() {
         if (this.data.finished || !this.data.canSubmit) return;
         const session = currentSession();
-        if (!session || session.pendingDiagnosis) return;
+        if (!session || session.pendingDiagnosis || this.leaveIfDayComplete()) return;
         const question = session.group.questions[session.index];
         const result = question.mode === 'step'
             ? grader.judgeStep(question, this.data.selectedKey)
@@ -200,7 +211,7 @@ Page({
         const session = currentSession();
         if (!session || this._leaving || this.data.preparingGroup || !this.data.finished) return;
         this.setData({ preparingGroup: true });
-        await backup.prepareToday();
+        await backup.prepareToday(true);
         if (session !== currentSession() || this._unloaded) return;
         this.setData({ preparingGroup: false });
         if (this._leaving) return;

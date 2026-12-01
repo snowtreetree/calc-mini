@@ -11,7 +11,9 @@
 .rp-history { margin-top: 28rpx; padding-top: 20rpx; border-top: 2rpx solid #F3E9D2; }
 .rp-history-label, .rp-kicker { font-size: 24rpx; color: #746047; }
 .rp-days { display: flex; margin-top: 20rpx; }
-.rp-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
+.rp-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8rpx;
+    min-width: 0; margin: 0; padding: 10rpx 0; border-radius: 12rpx; background: transparent; line-height: 1.4;
+}
 .rp-count { font-size: 24rpx; color: #5C5147; }
 .rp-track { height: 60rpx; width: 22rpx; border-bottom: 3rpx solid #E5D7BC; display: flex; align-items: flex-end; }
 .rp-bar { width: 100%; min-height: 3rpx; background: #EBAE3E; border-radius: 8rpx 8rpx 0 0; }
@@ -36,3 +38,5 @@
 .rp-empty-action { display: inline-block; margin-top: 20rpx; }
 .rp-notice { background: #FFF3D6; }
 .rp-notice-title, .rp-notice-text { display: block; margin-top: 12rpx; font-size: 28rpx; color: #5C5147; }
+
+.rp-day.rp-selected { background: #FFF3D6; box-shadow: inset 0 0 0 2rpx #BC8F35; }

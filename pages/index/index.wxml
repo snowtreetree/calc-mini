@@ -8,16 +8,19 @@
     <!-- 品牌问候：压成两行，不占三行 -->
     <view class="idx-hero">
         <view class="idx-hero-buddy"><animal-buddy type="owl" size="{{76}}" /></view>
-        <text class="idx-hello">今天练什么？</text>
-        <text class="idx-slogan">{{slogan}}</text>
+        <text class="idx-hello">{{dayComplete ? '今天的练习完成啦' : '今天练什么？'}}</text>
+        <text class="idx-slogan">{{dayComplete ? '明天可以再练，今天也可以打印题纸' : slogan}}</text>
     </view>
 
-    <button wx:if="{{resumeId}}" class="idx-resume" data-id="{{resumeId}}" bindtap="resumePractice" disabled="{{!!entryAction}}">
-        <text>继续上次练习</text><text class="idx-resume-detail">{{resumeLabel}} ›</text>
-    </button>
+    <block wx:for="{{resumeGroups}}" wx:key="id">
+        <button wx:if="{{index == 0 || expanded}}" class="idx-resume" data-id="{{item.id}}" bindtap="resumePractice" disabled="{{!!entryAction}}">
+            <text>{{item.label}}</text><text class="idx-resume-detail">继续 · {{item.progress}} ›</text>
+        </button>
+    </block>
+    <button wx:if="{{resumeGroups.length > 1}}" class="idx-more" bindtap="toggleGroups">{{expanded ? '收起其他练习' : '查看其他练习'}}</button>
 
     <!-- 维度一：内容范围。三张紧凑卡并排一行 -->
-    <text class="section-label">选一关</text>
+    <text class="section-label">{{dayComplete ? '题纸范围' : '选一关'}}</text>
     <view class="idx-levels">
         <view
             wx:for="{{levels}}"
@@ -59,21 +62,24 @@
     <text class="idx-diff-note">{{difficultyNote}}</text>
 
     <!-- 题量 -->
-    <text class="section-label">这次练几题？</text>
-    <view class="idx-sizes">
-        <view
-            wx:for="{{groupSizes}}"
-            wx:key="*this"
-            class="idx-size {{selectedSize == item ? 'idx-size-on' : ''}}"
-            data-size="{{item}}"
-            bindtap="selectSize"
-        >{{item}} 题</view>
-    </view>
-    <text class="idx-size-hint">{{groupHint}}</text>
+    <block wx:if="{{!dayComplete}}">
+        <text class="section-label">这次练几题？</text>
+        <view class="idx-sizes">
+            <view
+                wx:for="{{groupSizes}}"
+                wx:key="*this"
+                class="idx-size {{selectedSize == item ? 'idx-size-on' : ''}}"
+                data-size="{{item}}"
+                bindtap="selectSize"
+            >{{item}} 题</view>
+        </view>
+        <text class="idx-size-hint">{{groupHint}}</text>
+    </block>
 
     <!-- 主操作固定在自定义底栏上方：任何机型都不用滚动就能点 -->
     <view class="idx-dock">
-        <button class="btn-primary idx-start" bindtap="startPractice" disabled="{{!!entryAction}}">{{entryAction == 'start' ? '正在准备练习…' : (resumeId ? '按当前设置新开一组' : '开始练习')}}</button>
+        <button wx:if="{{dayComplete}}" class="btn-primary idx-start" bindtap="openTodayReport">看今天的报告</button>
+        <button wx:else class="btn-primary idx-start" bindtap="startPractice" disabled="{{!!entryAction}}">{{entryAction == 'start' ? '正在准备练习…' : (resumeGroups.length ? '按当前设置新开一组' : '开始练习')}}</button>
         <text class="idx-dock-sub" bindtap="setupBackup">{{backupEnabled ? backupStatus : '用微信账号保存练习记录 ›'}}</text>
     </view>
 </view>

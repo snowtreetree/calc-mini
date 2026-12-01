@@ -99,10 +99,14 @@ function checkpoint(session, status) {
     return s.flowerTotal - before;
 }
 
-function unfinished(id) {
+function unfinishedToday() {
     const rows = state().backup.rows[store.today()] || {};
-    return Object.values(rows).filter(row => (!id || row.id === id) && row.status === 'active' && row.done < row.length)
-        .sort((a, b) => b.started - a.started)[0] || null;
+    return Object.values(rows).filter(row => row.status === 'active' && row.done < row.length)
+        .sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
+}
+
+function unfinished(id) {
+    return unfinishedToday().find(row => !id || row.id === id) || null;
 }
 
 async function call(action, data) {
@@ -151,8 +155,9 @@ function readAccountDay() {
     return request.promise;
 }
 
-async function prepareToday() {
+async function prepareToday(refresh = false) {
     try {
+        if (refresh && accountDay && !accountDay.loading) accountDay = null;
         if (wx.getNetworkType && !(accountDay && !accountDay.loading && accountDay.date === store.today())) {
             const offline = await new Promise(resolve => wx.getNetworkType({
                 success: res => resolve(res.networkType === 'none'),
@@ -314,7 +319,7 @@ async function clear(all) {
 }
 
 module.exports = {
-    sync, enable, clear, checkpoint, unfinished, prepareToday,
+    sync, enable, clear, checkpoint, unfinished, unfinishedToday, prepareToday,
     status: () => {
         if (!store.hasUnsavedPractice()) return stateLabel;
         return stateLabel === '练习记录已存到微信账号'

@@ -146,3 +146,5 @@
 }
 .idx-resume-detail { font-size: 24rpx; color: #5C5147; }
 .idx-start { margin: 0; }
+
+.idx-more { margin: 4rpx 0 0; padding: 12rpx 16rpx; background: transparent; color: #68533C; font-size: 26rpx; }

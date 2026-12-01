@@ -114,6 +114,7 @@ test('离线时保留本机额度，旧云函数按日期补读，续练可指�
     assert.equal(store.canStartAnotherGroup(), true);
     online = true;
     await backup.prepareToday();
+    assert.deepEqual(backup.unfinishedToday().map(item => item.id), [other.id, row.id]);
     assert.equal(backup.unfinished().id, other.id);
     assert.equal(backup.unfinished(row.id).topic, 'order');
     assert.equal(backup.unfinished('missing'), null);
@@ -130,7 +131,8 @@ test('从做题、诊断返回到收工，昵称只通过“我的”里已有�
     wx.navigateBack = () => routes.push('back');
     wx.showToast = ({ title }) => routes.push(title);
     const exercise = page('../pages/practice/practice');
-    exercise.onLoad({ level: 'mixed', difficulty: 'hard', topic: 'bracket', size: '5' });
+    global.getCurrentPages = () => [exercise];
+    await exercise.onLoad({ level: 'mixed', difficulty: 'hard', topic: 'bracket', size: '5' });
     exercise.onShow();
     const q = exercise.data.question;
     exercise.onSelect({ detail: { key: q.options.find(o => !o.correct).key } });
@@ -285,7 +287,7 @@ test('从第一题暂停也能当天续练；结束返回失败后仍能原位�
     wx.switchTab = options => routes.push(options);
 
     const first = page('../pages/practice/practice');
-    first.onLoad({ level: 'addsub', size: '5' });
+    await first.onLoad({ level: 'addsub', size: '5' });
     const session = app.globalData.session;
     first.askEnd();
     first.onPause();
@@ -299,7 +301,7 @@ test('从第一题暂停也能当天续练；结束返回失败后仍能原位�
     app.globalData.session = null;
     pages = 2;
     const resumed = page('../pages/practice/practice');
-    resumed.onLoad({ resume: saved.id });
+    await resumed.onLoad({ resume: saved.id });
     assert.equal(resumed.data.question.expr, first.data.question.expr);
     resumed.askEnd();
     resumed.onEnd();
@@ -319,4 +321,77 @@ test('从第一题暂停也能当天续练；结束返回失败后仍能原位�
     assert.equal(backup.unfinished(saved.id), null);
     assert.equal(store.getToday().flowers, 1);
     await backup.sync();
+});
+
+test('旧链接直达会重新核对当天账号进度，满两组后不能开组或续练', async t => {
+    memoryStorage();
+    const { backup } = freshModules();
+    const date = store.today();
+    const active = { id: 'group-old', date, status: 'active', done: 0, length: 5,
+        flowers: 0, groups: 0, started: 1, level: 'mixed', size: 5 };
+    const rows = { [active.id]: active };
+    t.mock.method(cloud, 'profile', async action => {
+        assert.equal(action, 'backupOpen');
+        return { ok: true, epoch: 'test', todayRows: rows };
+    });
+    await backup.prepareToday();
+    assert.deepEqual(backup.unfinishedToday().map(row => row.id), [active.id]);
+    for (const id of ['group-a', 'group-b']) {
+        rows[id] = { ...active, id, status: 'finished', done: 5, flowers: 5, groups: 1 };
+    }
+    const app = { globalData: { session: null } };
+    global.getApp = () => app;
+    const routes = [], notices = [];
+    wx.switchTab = ({ url }) => routes.push(url);
+    wx.showToast = ({ title }) => notices.push(title);
+    for (const options of [{}, { resume: active.id }, { resume: 'group-a' }]) {
+        const exercise = page('../pages/practice/practice');
+        global.getCurrentPages = () => [exercise];
+        await exercise.onLoad(options);
+        assert.equal(exercise.data.ready, false);
+        assert.equal(app.globalData.session, null);
+    }
+    assert.deepEqual(routes, Array(3).fill('/pages/index/index'));
+    assert.match(notices[0], /明天/);
+    assert.match(notices[1], /明天/);
+    assert.equal(notices[2], '这组练习已结束');
+    delete global.getCurrentPages;
+});
+
+test('当天续练列表只包含可恢复的组，包括第一题；用户作答前同步满额会收工', async t => {
+    memoryStorage();
+    const { backup } = freshModules();
+    const date = store.today();
+    const active = { id: 'group-first', date, done: 0, flowers: 0, groups: 0, length: 5, size: 5,
+        started: 2, level: 'addsub', difficulty: 'easy', status: 'active' };
+    const other = { ...active, id: 'group-second', started: 3, done: 1, flowers: 1 };
+    const ended = { ...active, id: 'group-ended', status: 'ended' };
+    const full = { ...active, id: 'group-full', done: 5, flowers: 5 };
+    const rows = Object.fromEntries([active, other, ended, full].map(row => [row.id, row]));
+    t.mock.method(cloud, 'profile', async () => ({ ok: true, epoch: 'one', todayRows: rows }));
+    await backup.prepareToday();
+    const state = store.read();
+    state.backup.rows['2000-01-01'] = { yesterday: { ...active, id: 'yesterday' } };
+    store.write(state);
+    assert.deepEqual(backup.unfinishedToday().map(row => row.id), [other.id, active.id]);
+    const app = { globalData: {} };
+    const exercise = page('../pages/practice/practice');
+    global.getApp = () => app;
+    global.getCurrentPages = () => [exercise];
+    await exercise.onLoad({ resume: active.id });
+    assert.equal(app.globalData.session.group.id, active.id);
+    assert.equal(exercise.data.indexText, '1 / 5');
+    for (const id of ['group-done-a', 'group-done-b']) {
+        rows[id] = { ...full, id, groups: 1, status: 'finished' };
+    }
+    await backup.prepareToday(true);
+    const routes = [];
+    wx.switchTab = ({ url }) => routes.push(url);
+    wx.showToast = () => {};
+    for (const key of String(exercise.data.question.answer)) exercise.onKey({ detail: { key } });
+    exercise.submit();
+    assert.deepEqual(routes, ['/pages/index/index']);
+    assert.equal(app.globalData.session.index, 0);
+    assert.equal(store.getToday().groups, 2);
+    delete global.getCurrentPages;
 });

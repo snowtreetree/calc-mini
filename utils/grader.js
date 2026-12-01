@@ -72,19 +72,12 @@ function judgeNumber(question, value) {
     };
 }
 
-/* 把本次会话的错因计数压成家长能懂的一句话，不落明细 */
+/* 列出本机当天记录的首次作答错因，陪练提示取出现最多的一类。 */
 function toParentSummary(causeCounts) {
-    const keys = ['addFirst', 'bracket', 'calc', 'mixed'];
-    let topKey = '';
-    let topCount = 0;
-    keys.forEach(function (k) {
-        const n = causeCounts[k] || 0;
-        if (n > topCount) {
-            topKey = k;
-            topCount = n;
-        }
-    });
-    if (!topKey || topCount === 0) {
+    const causes = ['addFirst', 'bracket', 'calc', 'mixed', 'unknown']
+        .filter(key => causeCounts[key] > 0)
+        .sort((a, b) => causeCounts[b] - causeCounts[a]);
+    if (!causes.length) {
         return {
             hasNotice: false,
             title: '这一组挺顺的',
@@ -93,8 +86,8 @@ function toParentSummary(causeCounts) {
     }
     return {
         hasNotice: true,
-        title: '有 ' + topCount + ' 题' + CAUSE_LABEL[topKey],
-        text: PARENT_TIP[topKey],
+        title: causes.map(key => causeCounts[key] + ' 题' + CAUSE_LABEL[key]).join('，'),
+        text: PARENT_TIP[causes[0]],
     };
 }
 

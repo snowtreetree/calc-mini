@@ -44,8 +44,9 @@ Page({
         selectedLevel: CONFIG.defaultLevel,
         selectedDifficulty: CONFIG.defaultDifficulty,
         difficultyNote: bank.difficultyNote(CONFIG.defaultLevel, CONFIG.defaultDifficulty),
-        resumeId: '',
-        resumeLabel: '',
+        resumeGroups: [],
+        expanded: false,
+        dayComplete: false,
         entryAction: '',
         groupSizes: CONFIG.groupSizes,
         selectedSize: CONFIG.defaultGroupSize,
@@ -68,15 +69,29 @@ Page({
     onUnload() { this.onHide(); },
 
     refresh() {
-        const saved = backup.unfinished();
-        const type = saved && (CONFIG.topics.find(item => item.key === saved.topic)
-            || CONFIG.levels.find(item => item.key === saved.level));
-        const title = type ? (type.label || type.title) + ' · ' : '';
+        const dayComplete = !store.canStartAnotherGroup();
+        const groups = dayComplete ? [] : backup.unfinishedToday().map(row => {
+            const topic = CONFIG.topics.find(item => item.key === row.topic);
+            const level = CONFIG.levels.find(item => item.key === row.level);
+            const difficulty = CONFIG.difficulties.find(item => item.key === bank.normalizeDifficulty(row.difficulty));
+            const title = topic ? topic.label + '专项' : (level ? level.title : '口算');
+            return { id: row.id, label: title + ' · ' + difficulty.title, progress: '第 ' + (row.done + 1) + ' / ' + row.length + ' 题' };
+        });
         this.setData({
             flowerTotal: store.getFlowerTotal(), backupEnabled: backup.enabled(), backupStatus: backup.status(),
-            resumeId: saved ? saved.id : '',
-            resumeLabel: saved ? title + '第 ' + (saved.done + 1) + ' / ' + saved.length + ' 题' : '',
+            dayComplete, resumeGroups: groups, expanded: groups.length > 1 && this.data.expanded,
         });
+    },
+
+    toggleGroups() { this.setData({ expanded: !this.data.expanded }); },
+
+    openTodayReport() {
+        const app = getApp();
+        app.globalData.showTodayReport = true;
+        wx.switchTab({ url: '/pages/report/report', fail: () => {
+            app.globalData.showTodayReport = false;
+            wx.showToast({ title: '暂时没能打开，请再试一次', icon: 'none' });
+        } });
     },
 
     setupBackup() {

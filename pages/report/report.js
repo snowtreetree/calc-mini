@@ -15,12 +15,17 @@ function practiceOptions(key) {
 
 Page({
     data: {
-        days: [], items: [], notice: {}, weekRange: '', todayLine: '', todaySub: '',
+        days: [], items: [], notice: {}, weekRange: '', selectedKey: '', dayTitle: '', dayStats: '', dayNote: '',
         focusKey: '', expandedKey: '', entryAction: '',
     },
 
     onShow() {
         if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().sync('report');
+        const app = getApp();
+        if (app.globalData.showTodayReport) {
+            this._selectedDay = '';
+            app.globalData.showTodayReport = false;
+        }
         this.refresh();
         if (!this.unsubscribe) this.unsubscribe = backup.subscribe(() => this.refresh());
     },
@@ -35,6 +40,14 @@ Page({
     refresh() {
         const week = store.weeklySummary();
         const today = week[week.length - 1];
+        const selected = week.find(day => day.key === this._selectedDay) || today;
+        if (this._selectedDay !== selected.key) this._selectedDay = '';
+        const label = selected === today ? '今天' : selected.label;
+        const notice = grader.toParentSummary(selected.cause || {});
+        const hasAttempts = Object.values(selected.skills).some(item => item.seen > 0) || notice.hasNotice;
+        let dayNote = '';
+        if (!selected.questions) dayNote = hasAttempts ? '已经试过题目，还没有完成第一题。' : '当天暂无作答记录。';
+        else if (!hasAttempts) dayNote = '这台设备没有当天的首次作答明细。';
         const total = week.reduce((sum, day) => sum + day.questions, 0);
         const peak = Math.max(1, ...week.map(day => day.questions));
         const days = week.map(day => ({
@@ -55,15 +68,21 @@ Page({
         const focusKey = focus ? focus.key : '';
         const expandedKey = this._selectedTopic === undefined
             ? focusKey : (items.some(item => item.key === this._selectedTopic) ? this._selectedTopic : '');
-        const attemptedToday = Object.keys(today.skills).length > 0;
         this.setData({
             weekRange: week[0].label + ' – ' + today.label,
-            todayLine: today.questions || attemptedToday ? '今天完成 ' + today.questions + ' 题' : '今天还没开始练',
-            todaySub: today.questions || attemptedToday ? '完成 ' + today.groups + ' 组 · 攒了 ' + today.flowers + ' 朵小红花' : '做完第一题，就会记在这里',
-            total, days, items, focusKey, expandedKey,
-            notice: grader.toParentSummary(today.cause),
+            selectedKey: selected.key, dayTitle: label + '完成 ' + selected.questions + ' 题',
+            dayStats: '完成 ' + selected.groups + ' 组 · 攒了 ' + selected.flowers + ' 朵小红花',
+            dayNote, dayLabel: label, notice, total, days, items, focusKey, expandedKey,
+            dayComplete: !store.canStartAnotherGroup(),
         });
     },
+
+    selectDay(event) {
+        this._selectedDay = event.currentTarget.dataset.key;
+        this.refresh();
+    },
+
+    goPrint() { return entry.print(this, {}); },
 
     toggleTopic(event) {
         const key = event.currentTarget.dataset.key;
