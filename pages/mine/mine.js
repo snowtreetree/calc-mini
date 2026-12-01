@@ -56,6 +56,7 @@ Page({
     refresh() {
         const profile = store.getProfile();
         this.setData({
+            removalPending: !!store.read().profileRemoval,
             backupEnabled: backup.enabled(), backupStatus: backup.status(),
             profilePending: profile.guardianConsent && !profile.cloudSynced,
             flowerTotal: store.getFlowerTotal(),
@@ -70,7 +71,7 @@ Page({
         if (profile.avatarFileId) {
             const fileId = profile.avatarFileId;
             cloud.tempUrls([fileId]).then((map) => {
-                if (map[fileId] && !this.data.editing) {
+                if (map[fileId] && !this.data.editing && store.getProfile().avatarFileId === fileId) {
                     this.setData({ avatar: map[fileId] });
                 }
             });
@@ -81,7 +82,7 @@ Page({
 
     /* ---------- 资料编辑 ---------- */
     openEditor() {
-        if (this.data.saving) return;
+        if (this.data.saving || this.data.removalPending) return;
         const profile = store.getProfile();
         this.setData({
             editing: true,
@@ -126,16 +127,6 @@ Page({
         });
     },
 
-    /* 只清理由 saveFile 落盘的本地文件，不动项目资源与临时路径 */
-    removeLocalAvatar(path) {
-        if (!path || path.charAt(0) === '/' || path.indexOf('wxfile://') !== 0) return;
-        try {
-            wx.getFileSystemManager().removeSavedFile({ filePath: path, fail() {} });
-        } catch (err) {
-            // 清理失败不影响主流程
-        }
-    },
-
     async save() {
         if (this.data.saving) return;
         if (!this.data.guardAgreed) {
@@ -152,23 +143,29 @@ Page({
         const previous = store.getProfile();
         const avatarChanged = !!localAvatar && localAvatar !== previous.avatar;
         // ① 先落本机，界面立刻可用，家长不等网络
-        store.saveProfile({
+        const saved = store.saveProfile({
             nickname: nickname,
             avatar: localAvatar,
             avatarFileId: avatarChanged ? '' : previous.avatarFileId,
             cloudSynced: false,
             guardianConsent: true, // 本次已由家长勾选确认
         });
+        if (!saved) {
+            wx.showToast({ title: '资料未保存，请重试', icon: 'none' });
+            return;
+        }
         if (previous.avatar && previous.avatar !== localAvatar) {
-            this.removeLocalAvatar(previous.avatar);
+            store.removeLocalAvatar(previous.avatar);
         }
         this.setData({ editing: false, saving: true });
         this.refresh();
 
         await backup.sync(true);
-        const synced = store.getProfile().cloudSynced;
+        const current = store.getProfile();
         this.setData({ saving: false });
-        wx.showToast({ title: synced ? '昵称已存到账号' : '昵称暂存本机，请重试', icon: 'none' });
+        if (current.nickname === saved.nickname && current.avatar === saved.avatar && current.guardianConsent) {
+            wx.showToast({ title: current.cloudSynced ? '资料已存到账号' : '资料已存本机，可重试同步', icon: 'none' });
+        }
     },
 
     /* ---------- 原有入口 ---------- */
@@ -179,12 +176,12 @@ Page({
             confirmText: '确认清除',
             success: async (res) => {
                 if (!res.confirm) return;
-                const avatar = store.getProfile().avatar;
-                if (!await backup.clear(false)) { wx.showToast({ title: '未清除，请重试', icon: 'none' }); return; }
-                this.removeLocalAvatar(avatar);
                 this.setData({ editing: false });
+                const ok = await backup.clear(false);
                 this.refresh();
-                wx.showToast({ title: '已清除', icon: 'none' });
+                let title = '已清除';
+                if (!ok) title = store.hasUnsavedPractice() ? '请释放空间后重试清除' : '清除尚未完成，请重试';
+                wx.showToast({ title, icon: 'none' });
             },
         });
     },
@@ -233,9 +230,10 @@ Page({
             confirmText: '确认清空',
             success: async (res) => {
                 if (!res.confirm) return;
-                const avatar = store.getProfile().avatar;
+                const removal = store.read().profileRemoval;
+                const avatar = removal ? removal.avatar : store.getProfile().avatar;
                 if (!await backup.clear(true)) { wx.showToast({ title: '未清空，请重试', icon: 'none' }); return; }
-                this.removeLocalAvatar(avatar);
+                store.removeLocalAvatar(avatar);
                 this.refresh();
                 wx.showToast({ title: '已清空', icon: 'none' });
             },

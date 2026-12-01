@@ -134,7 +134,7 @@ function readAccountDay() {
         if (clearing || accountDay !== request) return opened;
         let latest = state();
         if (latest.backup.epoch && latest.backup.epoch !== opened.epoch) {
-            store.clearAll();
+            store.clearAll(latest.profileRemoval);
             latest = state();
         }
         if (opened.epoch) {
@@ -179,7 +179,7 @@ async function uploadPendingProfile() {
         guardianConsent: true });
     const current = store.getProfile();
     if (!result.ok || clearing || current.nickname !== profile.nickname || current.avatar !== profile.avatar) return;
-    store.markCloudSynced(true, fileId);
+    if (!store.markCloudSynced(true, fileId)) return;
     const latest = state();
     if (rankConsent.markReport(latest)) store.write(latest);
 }
@@ -187,12 +187,23 @@ async function uploadPendingProfile() {
 async function reconcile() {
     store.retryPracticeWrite();
     await rankConsent.sync();
+    const removal = store.read().profileRemoval;
+    // 清除和资料上传通过同一条同步队列串行执行，云端确认前保留本机的清除请求。
+    if (removal && !store.hasUnsavedPractice()) {
+        const result = await cloud.profile('clear', {});
+        if (result.ok) {
+            const latest = store.read();
+            delete latest.profileRemoval;
+            if (store.write(latest, false)) store.removeLocalAvatar(removal.avatar);
+        }
+    }
+    if (clearing) return;
     let s = state();
     const needsAccount = !s.backup.dismissed && Object.keys(s.backup.pending).length > 0;
     if (restore || (needsAccount && !s.backup.epoch)) {
         restore = false;
         const opened = await readAccountDay();
-        const profileResult = await call('get', {});
+        const profileResult = store.read().profileRemoval ? {} : await call('get', {});
         if (clearing) return;
         const remote = profileResult.profile;
         const local = store.getProfile();
@@ -283,15 +294,17 @@ function enable() {
 
 async function clear(all) {
     if (clearing) return false;
+    if (!all) {
+        store.queueProfileRemoval();
+        notify(stateLabel);
+        await sync(true);
+        return !store.read().profileRemoval;
+    }
     clearing = true;
     try {
         await running;
-        await call(all ? 'clearAll' : 'clear', {});
-        if (all) return store.clearAll();
-        store.clearProfile();
-        store.setConsent(false, 0);
-        restore = true;
-        return true;
+        await call('clearAll', {});
+        return store.clearAll();
     } catch (err) {
         return false;
     } finally {

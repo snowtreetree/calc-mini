@@ -176,6 +176,7 @@ function getConsent() {
    两者不一致时以「未上榜」为安全默认。 */
 function setConsent(granted, version = getConsent().version, pending = '') {
     const state = read();
+    if (state.profileRemoval) return getConsent();
     state.consent = { granted: !!granted, version, pending, updatedAt: today() };
     write(state, false);
     return state.consent;
@@ -201,6 +202,7 @@ function getProfile() {
 
 function saveProfile(info) {
     const state = read();
+    if (state.profileRemoval) return null;
     const previous = getProfile();
     state.profile = {
         nickname: String(info.nickname || '').trim().slice(0, 12),
@@ -212,12 +214,12 @@ function saveProfile(info) {
             ? !!info.guardianConsent : previous.guardianConsent,
         updatedAt: today(),
     };
-    write(state, false);
-    return state.profile;
+    return write(state, false) ? state.profile : null;
 }
 
 function markCloudSynced(flag, fileId) {
     const state = read();
+    if (state.profileRemoval) return null;
     const previous = getProfile();
     state.profile = {
         nickname: previous.nickname,
@@ -227,8 +229,26 @@ function markCloudSynced(flag, fileId) {
         guardianConsent: previous.guardianConsent,
         updatedAt: previous.updatedAt,
     };
-    write(state, false);
-    return state.profile;
+    return write(state, false) ? state.profile : null;
+}
+
+function queueProfileRemoval() {
+    const state = read();
+    if (state.profileRemoval) return;
+    state.profileRemoval = { avatar: getProfile().avatar };
+    delete state.profile;
+    delete state.consent;
+    delete state.rankReport;
+    write(state);
+}
+
+function removeLocalAvatar(path) {
+    if (!path || !path.startsWith('wxfile://')) return;
+    try {
+        wx.getFileSystemManager().removeSavedFile({ filePath: path, fail() {} });
+    } catch (err) {
+        // 临时路径或已回收的文件无需再清理。
+    }
 }
 
 function clearProfile() {
@@ -242,8 +262,9 @@ function clearProfile() {
 }
 
 /* 清空本机全部记录：练习进度、小红花、授权标记、头像昵称 */
-function clearAll() {
+function clearAll(profileRemoval) {
     const empty = emptyState();
+    if (profileRemoval) empty.profileRemoval = profileRemoval;
     slot(empty, today());
     return write(empty);
 }
@@ -264,6 +285,7 @@ module.exports = {
     getProfile: getProfile,
     saveProfile: saveProfile,
     markCloudSynced: markCloudSynced,
+    queueProfileRemoval, removeLocalAvatar,
     clearProfile: clearProfile,
     clearAll: clearAll,
 };

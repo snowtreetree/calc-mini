@@ -6,7 +6,7 @@
             <text class="mn-name">{{displayName}}</text>
             <text class="mn-sub">{{appName}} · 每次一组 · 不计时</text>
         </view>
-        <view class="mn-edit" bindtap="openEditor">{{hasProfile ? '修改' : '设置'}}</view>
+        <view wx:if="{{!removalPending}}" class="mn-edit" bindtap="openEditor">{{hasProfile ? '修改' : '设置'}}</view>
     </view>
 
     <!-- 家长填写区：默认收起，点「设置 / 修改」才展开 -->
@@ -48,6 +48,9 @@
         </view>
         <view wx:if="{{profilePending}}" class="mn-row" bindtap="retryProfile">
             <text>昵称和头像暂存本机</text><text>重试 ›</text>
+        </view>
+        <view wx:if="{{removalPending}}" class="mn-row" bindtap="retryProfile">
+            <text>头像和昵称待清除</text><text>重试 ›</text>
         </view>
     </view>
     <view class="mn-flower"><flower-capsule count="{{flowerTotal}}" tappable="{{false}}" /></view>

@@ -20,11 +20,16 @@ Page({
     },
 
     onShow() {
+        this._visit = {};
         this.refresh();
         if (!this.unsubscribe) this.unsubscribe = backup.subscribe(() => this.refresh());
     },
 
-    onHide() { if (this.unsubscribe) this.unsubscribe(); this.unsubscribe = null; },
+    onHide() {
+        this._visit = null;
+        if (this.unsubscribe) this.unsubscribe();
+        this.unsubscribe = null;
+    },
     onUnload() { this.onHide(); },
 
     refresh() {
@@ -52,10 +57,12 @@ Page({
             return;
         }
         this._agreeing = true;
+        const visit = this._visit;
         try {
             const done = rankConsent.request(true);
             this.refresh();
             await done;
+            if (!visit || this._visit !== visit) return;
             this.refresh();
             if (store.getConsent().granted) {
                 wx.navigateTo({ url: '/pages/leaderboard/leaderboard' });
@@ -68,7 +75,9 @@ Page({
     },
 
     async retryWithdraw() {
+        const visit = this._visit;
         await rankConsent.sync();
+        if (!visit || this._visit !== visit) return;
         this.refresh();
         wx.showToast({ title: store.getConsent().pending ? '待联网确认退出' : '已退出排行榜', icon: 'none' });
     },
